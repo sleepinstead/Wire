@@ -1,0 +1,49 @@
+# Node dependencies and generated frontend files
+node_modules/
+/frontend/dist/
+.vite/
+*.tsbuildinfo
+coverage/
+
+# Local environment overrides and secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+!.env.sample
+
+# Wire runtime data and packet traces
+/data/
+/backend/data/
+/backend/capture.pipe
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
+*.pcap
+*.pcapng
+*.pcap.gz
+*.pcapng.gz
+
+# Local logs and crash reports
+*.log
+.npm/
+report.*.json
+
+# Legacy local Python artifacts
+.venv/
+.venv.old-*/
+__pycache__/
+*.py[cod]
+
+# OS and editor artifacts
+.DS_Store
+._*
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+.claude/
+CLAUDE.md
+tests/

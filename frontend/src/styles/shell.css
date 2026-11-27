@@ -1,0 +1,229 @@
+.skip-link {
+  position: fixed;
+  left: 12px;
+  top: -60px;
+  z-index: 100;
+  background: var(--text);
+  color: var(--bg);
+  padding: 8px 12px;
+  border-radius: var(--r-sm);
+  font-weight: 500;
+  text-decoration: none;
+}
+.skip-link:focus {
+  top: 12px;
+}
+
+.workspace-disconnected {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+  color: var(--text-2);
+  font-size: var(--t-xs);
+}
+
+/* ---- page ---- */
+
+.main, .app-topbar {
+  max-width: 912px;
+  width: 100%;
+  margin: 0 auto;
+  padding-inline: var(--space-6);
+}
+.main {
+  padding-block: var(--space-6) calc(var(--bottom-inset) + var(--space-8));
+}
+
+.app-topbar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 40;
+  background: var(--bg);
+}
+.app-topbar-row {
+  display: grid;
+  grid-template-columns: minmax(40px, 1fr) minmax(0, max-content) minmax(var(--touch-target), 1fr);
+  grid-template-areas: "brand navigation tools";
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  border-block-end: 1px solid var(--line);
+}
+.app-logo { grid-area: brand; display: block; object-fit: contain; }
+.app-topbar-tools { grid-area: tools; display: flex; align-items: center; justify-self: end; }
+.app-topbar-tools .icon-btn {
+  inline-size: var(--touch-target);
+  block-size: var(--touch-target);
+  border-radius: var(--r-md);
+}
+.app-nav {
+  grid-area: navigation;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  min-inline-size: 0;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface-2);
+}
+.app-nav a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-inline-size: 0;
+  min-block-size: 36px;
+  padding: 4px var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  color: var(--text-2);
+  font-size: var(--t-sm);
+  font-weight: 550;
+  line-height: 1.2;
+  text-decoration: none;
+  transition: background-color 150ms, color 150ms, border-color 150ms;
+}
+.app-nav a svg { flex: none; }
+.app-nav a span { overflow-wrap: anywhere; }
+.app-nav a:hover { background: var(--surface-3); color: var(--text); }
+.app-nav a[aria-current="page"] {
+  border-color: var(--line-strong);
+  background: var(--surface);
+  color: var(--text);
+}
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-8);
+}
+.page-title {
+  font-size: var(--t-2xl);
+  letter-spacing: -0.03em;
+}
+.page-title[tabindex="-1"]:focus-visible { outline: none; }
+.page-sub {
+  color: var(--text-2);
+  font-size: var(--t-base);
+  margin-top: 6px;
+  max-width: 60ch;
+}
+
+:root {
+  --bottom-inset: max(var(--space-5), env(safe-area-inset-bottom));
+  scroll-padding-block-start: 77px;
+}
+
+.header-audio { position: relative; }
+.header-audio .header-sound {
+  inline-size: var(--touch-target);
+  block-size: var(--touch-target);
+  border: 1px solid transparent;
+  border-radius: 11px;
+  color: var(--text-2);
+}
+.header-audio .header-sound:hover:not(:disabled) {
+  background: var(--surface-3);
+  color: var(--text);
+}
+.header-audio .header-sound[aria-pressed="true"] {
+  border-color: var(--line-strong);
+  background: var(--surface-3);
+  color: var(--text);
+}
+.header-sound:disabled:not([aria-busy="true"]) { opacity: .45; }
+.header-audio-tip {
+  --tip-gap: var(--space-2);
+  position: absolute;
+  z-index: 1;
+  inset-inline-end: calc(-1 * var(--space-1));
+  inset-block-start: calc(100% + var(--tip-gap));
+  inline-size: max-content;
+  max-inline-size: min(10rem, calc(100vw - 2 * var(--space-4)));
+  padding: 5px 10px;
+  border-radius: var(--r-sm);
+  background: var(--text);
+  color: var(--bg);
+  font-size: var(--t-xs);
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform-origin: calc(100% - var(--touch-target) / 2 - var(--space-1)) top;
+}
+.header-audio-tip::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 100%;
+  block-size: var(--tip-gap);
+}
+.header-audio-tip::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: calc(var(--touch-target) / 2 + var(--space-1) - 3px);
+  inset-block-end: calc(100% - 1px);
+  border-inline: 3px solid transparent;
+  border-block-end: 4px solid var(--text);
+  pointer-events: none;
+}
+.header-audio[data-tip-dismissed="false"]:has(.header-sound:focus-visible) .header-audio-tip {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+@media (hover: hover) {
+  .header-audio[data-tip-dismissed="false"]:has(.header-sound:is(:enabled, [aria-busy="true"])):hover .header-audio-tip {
+    --tip-show-delay: 160ms;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+}
+.header-audio[data-tip-dismissed="false"]:has(.header-sound:focus-visible) .header-audio-tip {
+  --tip-show-delay: 0ms;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .header-audio-tip {
+    transform: translateY(-3px) scale(.97);
+    transition: opacity 110ms ease-out, transform 140ms var(--ease), visibility 0ms 140ms;
+  }
+  .header-audio[data-tip-dismissed="false"]:is(:hover, :focus-within) .header-audio-tip {
+    transform: translateY(0) scale(1);
+    transition: opacity 150ms var(--ease), transform 190ms var(--ease), visibility 0ms;
+    transition-delay: var(--tip-show-delay, 0ms);
+  }
+}
+@media (max-width: 640px) {
+  :root { --bottom-inset: max(var(--space-3), env(safe-area-inset-bottom)); }
+  .main, .app-topbar { padding-inline: var(--space-4); }
+  .main { padding-block: var(--space-5) calc(var(--bottom-inset) + var(--space-6)); }
+  .page-head { margin-bottom: var(--space-6); }
+  .page-title { font-size: var(--t-xl); }
+}
+@media (max-width: 580px) {
+  :root { scroll-padding-block-start: 128px; }
+  .app-topbar-row {
+    grid-template-columns: 1fr auto;
+    grid-template-areas: "brand tools" "navigation navigation";
+    row-gap: var(--space-2);
+    padding-block: var(--space-2);
+  }
+  .app-nav a { min-block-size: var(--touch-target); padding-inline: var(--space-1); }
+}
+@media (max-width: 400px) {
+  .app-nav a svg { display: none; }
+}
+@media (max-height: 480px) {
+  :root { scroll-padding-block-start: 0; }
+  .app-topbar { position: relative; }
+}
+@media print {
+  .app-topbar { display: none; }
+}
