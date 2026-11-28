@@ -1031,20 +1031,13 @@ function App() {
     </main>
     <footer className="app-footer">
       <div className="app-footer-inner">
-        <div className="app-footer-body">
-          <Link className="app-footer-mark" to="/monitor" aria-label="Go to Monitor">
-            <img src={dark ? wireLogoDark : wireLogoLight} alt="" width={42} height={42} />
-          </Link>
-          <nav className="app-footer-nav" aria-labelledby="footer-app-title">
-            <h2 id="footer-app-title">App</h2>
-            {nav.map(([path, name]) => <NavLink to={path} key={path}>{name}</NavLink>)}
-          </nav>
-          <nav className="app-footer-nav" aria-labelledby="footer-legal-title">
-            <h2 id="footer-legal-title">Legal</h2>
-            {legalPages.map(({ path, label }) => <NavLink key={path} to={path}>{label}</NavLink>)}
-          </nav>
-        </div>
-        <div className="app-footer-end"><span>Wire</span></div>
+        <Link className="app-footer-mark" to="/monitor" aria-label="Go to Monitor">
+          <img src={dark ? wireLogoDark : wireLogoLight} alt="" width={28} height={28} />
+        </Link>
+        <nav className="app-footer-nav" aria-label="Legal">
+          {legalPages.map(({ path, label }) => <NavLink key={path} to={path}>{label}</NavLink>)}
+        </nav>
+        <small className="app-footer-copyright">© 2026 Wire</small>
       </div>
     </footer>
     <ToastViewport notices={notices} dismiss={dismiss} />
