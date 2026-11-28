@@ -168,7 +168,7 @@ tbody tr:last-child td {
 /* Alerts and history */
 @media screen {
   .records-panel {
-    max-block-size: clamp(15rem, 62dvh, 34rem);
+    max-block-size: clamp(15rem, 70dvh, 38rem);
     overflow: auto;
     overscroll-behavior-block: contain;
   }
