@@ -5,7 +5,7 @@ import { extname } from "node:path";
 import { pipeline } from "node:stream/promises";
 
 const build = new URL("../frontend/dist/", import.meta.url);
-const pages = new Set(["/", "/index.html", "/monitor", "/alerts", "/history", "/settings", "/analysis", "/detection", "/report"]);
+const pages = new Set(["/", "/index.html", "/monitor", "/alerts", "/history", "/settings", "/privacy", "/terms", "/data-handling", "/analysis", "/detection", "/report"]);
 const assetName = /^\/assets\/[A-Za-z0-9_.-]+$/;
 const assetTypes = {
   ".css": "text/css; charset=utf-8",

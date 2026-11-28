@@ -1,7 +1,7 @@
 import { StrictMode, Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createRoot } from "react-dom/client";
 import { Link, NavLink, BrowserRouter, Navigate, Route, Routes, useLocation, useSearchParams } from "react-router-dom";
-import { Activity, ArrowLeftRight, ArrowUpRight, Bell, Check, ChevronRight, Circle, Copy, Download, FileText, History, Network, Play, Radio, ScanLine, Settings, TriangleAlert, Volume2, VolumeX, X } from "lucide-react";
+import { Activity, ArrowLeftRight, ArrowUpRight, Bell, Check, ChevronRight, Circle, Copy, Download, FileText, History, Network, Play, Radio, ScanLine, Settings2, TriangleAlert, Volume2, VolumeX, X } from "lucide-react";
 import wireLogoDark from "../../branding/Group 2.svg?inline";
 import wireLogoLight from "../../branding/Group 1.svg?inline";
 import "@fontsource-variable/inter";
@@ -13,6 +13,7 @@ import "./styles/ui.css";
 import "./styles/pages.css";
 import "./styles/monitor.css";
 import { ToastViewport, useToasts } from "./toasts";
+import { legalPages } from "./legal";
 import { loadPreferences, ruleUnits, rules, writePreferences, type Config, type EngineSettings, type Mode, type Preferences, type Rule, type Span } from "./preferences";
 
 const SettingsPage = lazy(() => import("./settings").then(module => ({ default: module.SettingsPage })));
@@ -21,9 +22,8 @@ const nav = [
   ["/monitor", "Monitor", Activity],
   ["/alerts", "Alerts", Bell],
   ["/history", "History", History],
-  ["/settings", "Settings", Settings],
+  ["/settings", "Settings", Settings2],
 ] as const;
-const primaryNav = nav.filter(([path]) => path !== "/settings");
 
 type Status = {
   id: number | null; mode: Mode | null; connected: boolean; error: string | null;
@@ -748,7 +748,8 @@ function App() {
   const nextCollectionsPoll = useRef(0);
   const soundOverride = useRef<boolean | null>(null);
   const location = useLocation();
-  const page = nav.find(([path]) => path === location.pathname)?.[1] ?? "Monitor";
+  const page = nav.find(([path]) => path === location.pathname)?.[1] ??
+    legalPages.find(({ path }) => path === location.pathname)?.title ?? "Monitor";
   const pageContent = useRef<HTMLDivElement>(null);
   const initialLocation = useRef(location);
   const lastFocusedPath = useRef(location.pathname);
@@ -981,8 +982,10 @@ function App() {
       <div className="app-topbar-row">
         <img className="app-logo" src={dark ? wireLogoDark : wireLogoLight} alt="Wire" width={40} height={40} />
         <nav className="app-nav" aria-label="Main navigation">
-          {primaryNav.map(([path, name, Icon]) =>
+          {nav.map(([path, name, Icon]) =>
             <NavLink to={path} key={path} title={name}><Icon size={16} aria-hidden="true" /><span>{name}</span></NavLink>)}
+        </nav>
+        <div className="app-topbar-tools">
           <div className="header-audio" data-tip-dismissed={soundTipDismissed}
             onPointerEnter={event => { if (event.pointerType !== "touch") setSoundTipDismissed(false); }}>
             <button type="button" className="icon-btn header-sound" onClick={() => void toggleSound()}
@@ -994,11 +997,6 @@ function App() {
             </button>
             <span className="header-audio-tip" aria-hidden="true">{muted ? "Unmute alerts" : "Mute alerts"}</span>
           </div>
-        </nav>
-        <div className="app-topbar-tools">
-          <NavLink to="/settings" className="icon-btn header-settings" aria-label="Settings" title="Settings">
-            <Settings size={18} strokeWidth={1.8} aria-hidden="true" />
-          </NavLink>
         </div>
       </div>
     </header>
@@ -1015,6 +1013,14 @@ function App() {
             <Route path="/history" element={<HistoryPage sessions={sessions} open={setDetail} />} />
             <Route path="/settings" element={<SettingsPage config={config} preferences={preferences} online={online}
               monitoring={status.id !== null || busy} save={saveSettings} clearDatabase={clearDatabase} />} />
+            {legalPages.map(({ path, title, description, sections }) =>
+              <Route path={path} key={path} element={<>
+                <Head title={title} description={description} />
+                <article className="legal-copy">
+                  {sections.map(([heading, copy]) =>
+                    <section key={heading}><h2>{heading}</h2><p>{copy}</p></section>)}
+                </article>
+              </>} />)}
             <Route path="/analysis" element={<Navigate to={`/monitor${location.search}#traffic`} replace />} />
             <Route path="/detection" element={<Navigate to="/alerts?view=rules" replace />} />
             <Route path="/report" element={<Navigate to={`/history?report=${sessionNumber(new URLSearchParams(location.search).get("session")) ?? "latest"}`} replace />} />
@@ -1025,16 +1031,20 @@ function App() {
     </main>
     <footer className="app-footer">
       <div className="app-footer-inner">
-        <div className="app-footer-brand">
-          <img src={dark ? wireLogoDark : wireLogoLight} alt="" width={44} height={44} />
-          <div>
-            <p className="app-footer-name">Wire</p>
-            <p className="app-footer-description">Local network monitor</p>
-          </div>
+        <div className="app-footer-body">
+          <Link className="app-footer-mark" to="/monitor" aria-label="Go to Monitor">
+            <img src={dark ? wireLogoDark : wireLogoLight} alt="" width={42} height={42} />
+          </Link>
+          <nav className="app-footer-nav" aria-labelledby="footer-app-title">
+            <h2 id="footer-app-title">App</h2>
+            {nav.map(([path, name]) => <NavLink to={path} key={path}>{name}</NavLink>)}
+          </nav>
+          <nav className="app-footer-nav" aria-labelledby="footer-legal-title">
+            <h2 id="footer-legal-title">Legal</h2>
+            {legalPages.map(({ path, label }) => <NavLink key={path} to={path}>{label}</NavLink>)}
+          </nav>
         </div>
-        <nav className="app-footer-nav" aria-label="Footer navigation">
-          {nav.map(([path, name]) => <NavLink to={path} key={path}>{name}</NavLink>)}
-        </nav>
+        <div className="app-footer-end"><span>Wire</span></div>
       </div>
     </footer>
     <ToastViewport notices={notices} dismiss={dismiss} />
