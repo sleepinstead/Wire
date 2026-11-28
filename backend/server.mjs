@@ -232,7 +232,9 @@ server.listen(apiPort, "127.0.0.1", () => {
     storage = new Storage(database);
     storage.recoverSessions();
     monitor = new Monitor(storage, capturePipe);
-    console.log(`Wire listening on http://127.0.0.1:${apiPort}`);
+    if (process.env.WIRE_QUIET_STARTUP !== "1") {
+      console.log(`http://127.0.0.1:${apiPort}${serveBuiltFrontend ? "/monitor" : ""}`);
+    }
   } catch (error) {
     console.error("ITDS startup:", error.message);
     storage?.db.close();

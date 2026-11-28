@@ -1,7 +1,7 @@
 import { StrictMode, Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createRoot } from "react-dom/client";
 import { Link, NavLink, BrowserRouter, Navigate, Route, Routes, useLocation, useSearchParams } from "react-router-dom";
-import { Activity, ArrowLeftRight, ArrowUpRight, Bell, Check, ChevronRight, Circle, Copy, Download, FileText, History, Network, Play, Radio, ScanLine, Settings2, TriangleAlert, Volume2, VolumeX, X } from "lucide-react";
+import { Activity, ArrowLeftRight, ArrowUpRight, Bell, Check, ChevronRight, Circle, Copy, Download, FileText, History, Network, Play, Radio, ScanLine, Settings, TriangleAlert, Volume2, VolumeX, X } from "lucide-react";
 import wireLogoDark from "../../branding/Group 2.svg?inline";
 import wireLogoLight from "../../branding/Group 1.svg?inline";
 import "@fontsource-variable/inter";
@@ -21,8 +21,9 @@ const nav = [
   ["/monitor", "Monitor", Activity],
   ["/alerts", "Alerts", Bell],
   ["/history", "History", History],
-  ["/settings", "Settings", Settings2],
+  ["/settings", "Settings", Settings],
 ] as const;
+const primaryNav = nav.filter(([path]) => path !== "/settings");
 
 type Status = {
   id: number | null; mode: Mode | null; connected: boolean; error: string | null;
@@ -980,10 +981,8 @@ function App() {
       <div className="app-topbar-row">
         <img className="app-logo" src={dark ? wireLogoDark : wireLogoLight} alt="Wire" width={40} height={40} />
         <nav className="app-nav" aria-label="Main navigation">
-          {nav.map(([path, name, Icon]) =>
+          {primaryNav.map(([path, name, Icon]) =>
             <NavLink to={path} key={path} title={name}><Icon size={16} aria-hidden="true" /><span>{name}</span></NavLink>)}
-        </nav>
-        <div className="app-topbar-tools">
           <div className="header-audio" data-tip-dismissed={soundTipDismissed}
             onPointerEnter={event => { if (event.pointerType !== "touch") setSoundTipDismissed(false); }}>
             <button type="button" className="icon-btn header-sound" onClick={() => void toggleSound()}
@@ -995,6 +994,11 @@ function App() {
             </button>
             <span className="header-audio-tip" aria-hidden="true">{muted ? "Unmute alerts" : "Mute alerts"}</span>
           </div>
+        </nav>
+        <div className="app-topbar-tools">
+          <NavLink to="/settings" className="icon-btn header-settings" aria-label="Settings" title="Settings">
+            <Settings size={18} strokeWidth={1.8} aria-hidden="true" />
+          </NavLink>
         </div>
       </div>
     </header>
@@ -1019,6 +1023,20 @@ function App() {
         </Suspense>
       </div>
     </main>
+    <footer className="app-footer">
+      <div className="app-footer-inner">
+        <div className="app-footer-brand">
+          <img src={dark ? wireLogoDark : wireLogoLight} alt="" width={44} height={44} />
+          <div>
+            <p className="app-footer-name">Wire</p>
+            <p className="app-footer-description">Local network monitor</p>
+          </div>
+        </div>
+        <nav className="app-footer-nav" aria-label="Footer navigation">
+          {nav.map(([path, name]) => <NavLink to={path} key={path}>{name}</NavLink>)}
+        </nav>
+      </div>
+    </footer>
     <ToastViewport notices={notices} dismiss={dismiss} />
     {detail && <AlertDetail alert={detail} close={() => setDetail(null)} />}
   </>;
