@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Check, Sun, Trash2, TriangleAlert } from "lucide-react";
+import { Check, SunMoon, Trash2, TriangleAlert } from "lucide-react";
 import { ruleUnits, rules, type Config, type DemoPace, type EngineSettings, type Preferences, type Rule } from "./preferences";
 import "./styles/settings.css";
 
@@ -37,7 +37,7 @@ function Section({ name, description, controls, children }: {
 }) {
   return <section className="settings-section card" id={`settings-${name}`} tabIndex={-1} aria-labelledby={`settings-${name}-title`}>
     <header className="settings-section-head" data-compact={!children}>
-      {name === "appearance" && <span className="settings-section-icon"><Sun size={17} strokeWidth={1.8} aria-hidden="true" /></span>}
+      {name === "appearance" && <span className="settings-section-icon"><SunMoon size={17} strokeWidth={1.8} aria-hidden="true" /></span>}
       <div><h2 id={`settings-${name}-title`}>{sections[name]}</h2><p>{description}</p></div>
       {controls && <div className="settings-section-control">{controls}</div>}
     </header>
