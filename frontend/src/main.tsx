@@ -1,4 +1,4 @@
-import { StrictMode, Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { StrictMode, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createRoot } from "react-dom/client";
 import { Link, NavLink, BrowserRouter, Navigate, Route, Routes, useLocation, useSearchParams } from "react-router-dom";
 import { Activity, ArrowLeftRight, ArrowUpRight, Bell, Check, ChevronRight, Circle, Copy, Download, FileText, History, Network, Play, Radio, ScanLine, Settings2, TriangleAlert, Volume2, VolumeX, X } from "lucide-react";
@@ -15,8 +15,7 @@ import "./styles/monitor.css";
 import { ToastViewport, useToasts } from "./toasts";
 import { legalPages } from "./legal";
 import { echoRule, echoThreshold, loadPreferences, ruleUnits, rules, showAlertPopup, writePreferences, type AlertSeverity, type Config, type EngineSettings, type Mode, type Preferences, type Rule, type Span } from "./preferences";
-
-const SettingsPage = lazy(() => import("./settings").then(module => ({ default: module.SettingsPage })));
+import { SettingsPage } from "./settings";
 
 const nav = [
   ["/monitor", "Monitor", Activity],
@@ -1020,28 +1019,26 @@ function App() {
           <TriangleAlert size={14} aria-hidden="true" /> Local server disconnected
         </p>}
         <div className="page-content" ref={pageContent}>
-          <Suspense fallback={<><Head title={page} /><p className="muted" role="status">Loading {page.toLowerCase()}…</p></>}>
-            <RouteHeadingFocus root={pageContent} lastPath={lastFocusedPath} />
-            <Routes>
-              <Route path="/monitor" element={<MonitorPage status={status} act={act} busy={busy || online !== true} defaults={preferences} />} />
-              <Route path="/alerts" element={<AlertsPage alerts={alerts} config={config} activeId={status.id} open={setDetail} />} />
-              <Route path="/history" element={<HistoryPage sessions={sessions} open={setDetail} />} />
-              <Route path="/settings" element={<SettingsPage config={config} preferences={preferences} online={online}
-                monitoring={status.id !== null || busy} save={saveSettings} clearDatabase={clearDatabase} />} />
-              {legalPages.map(({ path, title, description, sections }) =>
-                <Route path={path} key={path} element={<>
-                  <Head title={title} description={description} />
-                  <article className="legal-copy">
-                    {sections.map(([heading, copy]) =>
-                      <section key={heading}><h2>{heading}</h2><p>{copy}</p></section>)}
-                  </article>
-                </>} />)}
-              <Route path="/analysis" element={<Navigate to={`/monitor${location.search}#traffic`} replace />} />
-              <Route path="/detection" element={<Navigate to="/alerts?view=rules" replace />} />
-              <Route path="/report" element={<Navigate to={`/history?report=${sessionNumber(new URLSearchParams(location.search).get("session")) ?? "latest"}`} replace />} />
-              <Route path="*" element={<Navigate to="/monitor" replace />} />
-            </Routes>
-          </Suspense>
+          <RouteHeadingFocus root={pageContent} lastPath={lastFocusedPath} />
+          <Routes>
+            <Route path="/monitor" element={<MonitorPage status={status} act={act} busy={busy || online !== true} defaults={preferences} />} />
+            <Route path="/alerts" element={<AlertsPage alerts={alerts} config={config} activeId={status.id} open={setDetail} />} />
+            <Route path="/history" element={<HistoryPage sessions={sessions} open={setDetail} />} />
+            <Route path="/settings" element={<SettingsPage config={config} preferences={preferences} online={online}
+              monitoring={status.id !== null || busy} save={saveSettings} clearDatabase={clearDatabase} />} />
+            {legalPages.map(({ path, title, description, sections }) =>
+              <Route path={path} key={path} element={<>
+                <Head title={title} description={description} />
+                <article className="legal-copy">
+                  {sections.map(([heading, copy]) =>
+                    <section key={heading}><h2>{heading}</h2><p>{copy}</p></section>)}
+                </article>
+              </>} />)}
+            <Route path="/analysis" element={<Navigate to={`/monitor${location.search}#traffic`} replace />} />
+            <Route path="/detection" element={<Navigate to="/alerts?view=rules" replace />} />
+            <Route path="/report" element={<Navigate to={`/history?report=${sessionNumber(new URLSearchParams(location.search).get("session")) ?? "latest"}`} replace />} />
+            <Route path="*" element={<Navigate to="/monitor" replace />} />
+          </Routes>
         </div>
       </main>
     </div>
