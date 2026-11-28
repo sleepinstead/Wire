@@ -173,6 +173,29 @@ tbody tr:last-child td {
     overflow: auto;
     overscroll-behavior-block: contain;
   }
+  .app-screen:has(.page-content > .records-panel) {
+    block-size: 100dvh;
+    min-block-size: 32rem;
+  }
+  .app-screen:has(.page-content > .records-panel) .app-topbar {
+    flex: none;
+  }
+  .main:has(.page-content > .records-panel),
+  .page-content:has(> .records-panel) {
+    display: flex;
+    flex-direction: column;
+    min-block-size: 0;
+  }
+  .main:has(.page-content > .records-panel) {
+    padding-block-end: max(var(--space-4), env(safe-area-inset-bottom));
+  }
+  .page-content:has(> .records-panel) { flex: 1; }
+  .page-content:has(> .records-panel) > :not(.records-panel) { flex: none; }
+  .page-content > .records-panel {
+    max-block-size: none;
+    min-block-size: 0;
+    overscroll-behavior-block: auto;
+  }
 }
 @media screen and (min-width: 721px) {
   .records-panel { scroll-padding-block-start: 42px; }

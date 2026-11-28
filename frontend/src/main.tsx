@@ -992,57 +992,59 @@ function App() {
 
   return <>
     <a className="skip-link" href="#main">Skip to content</a>
-    <header className="app-topbar">
-      <div className="app-topbar-row">
-        <img className="app-logo" src={dark ? wireLogoDark : wireLogoLight} alt="Wire" width={40} height={40} />
-        <nav className="app-nav" aria-label="Main navigation">
-          {nav.map(([path, name, Icon]) =>
-            <NavLink to={path} key={path} title={name}><Icon size={16} aria-hidden="true" /><span>{name}</span></NavLink>)}
-        </nav>
-        <div className="app-topbar-tools">
-          <div className="header-audio" data-tip-dismissed={soundTipDismissed}
-            onPointerEnter={event => { if (event.pointerType !== "touch") setSoundTipDismissed(false); }}>
-            <button type="button" className="icon-btn header-sound" onClick={() => void toggleSound()}
-              onFocus={event => { if (event.currentTarget.matches(":focus-visible")) setSoundTipDismissed(false); }}
-              onPointerDown={event => { if (event.pointerType === "touch") setSoundTipDismissed(true); }}
-              aria-label="Mute alert sound" aria-pressed={muted} aria-busy={soundBusy}
-              disabled={soundBusy || !config || online !== true}>
-              {muted ? <VolumeX size={17} strokeWidth={1.8} aria-hidden="true" /> : <Volume2 size={17} strokeWidth={1.8} aria-hidden="true" />}
-            </button>
-            <span className="header-audio-tip" aria-hidden="true">{muted ? "Unmute alerts" : "Mute alerts"}</span>
+    <div className="app-screen">
+      <header className="app-topbar">
+        <div className="app-topbar-row">
+          <img className="app-logo" src={dark ? wireLogoDark : wireLogoLight} alt="Wire" width={40} height={40} />
+          <nav className="app-nav" aria-label="Main navigation">
+            {nav.map(([path, name, Icon]) =>
+              <NavLink to={path} key={path} title={name}><Icon size={16} aria-hidden="true" /><span>{name}</span></NavLink>)}
+          </nav>
+          <div className="app-topbar-tools">
+            <div className="header-audio" data-tip-dismissed={soundTipDismissed}
+              onPointerEnter={event => { if (event.pointerType !== "touch") setSoundTipDismissed(false); }}>
+              <button type="button" className="icon-btn header-sound" onClick={() => void toggleSound()}
+                onFocus={event => { if (event.currentTarget.matches(":focus-visible")) setSoundTipDismissed(false); }}
+                onPointerDown={event => { if (event.pointerType === "touch") setSoundTipDismissed(true); }}
+                aria-label="Mute alert sound" aria-pressed={muted} aria-busy={soundBusy}
+                disabled={soundBusy || !config || online !== true}>
+                {muted ? <VolumeX size={17} strokeWidth={1.8} aria-hidden="true" /> : <Volume2 size={17} strokeWidth={1.8} aria-hidden="true" />}
+              </button>
+              <span className="header-audio-tip" aria-hidden="true">{muted ? "Unmute alerts" : "Mute alerts"}</span>
+            </div>
           </div>
         </div>
-      </div>
-    </header>
-    <main className="main" id="main" tabIndex={-1}>
-      {online === false && <p className="workspace-disconnected" role="status">
-        <TriangleAlert size={14} aria-hidden="true" /> Local server disconnected
-      </p>}
-      <div ref={pageContent}>
-        <Suspense fallback={<><Head title={page} /><p className="muted" role="status">Loading {page.toLowerCase()}…</p></>}>
-          <RouteHeadingFocus root={pageContent} lastPath={lastFocusedPath} />
-          <Routes>
-            <Route path="/monitor" element={<MonitorPage status={status} act={act} busy={busy || online !== true} defaults={preferences} />} />
-            <Route path="/alerts" element={<AlertsPage alerts={alerts} config={config} activeId={status.id} open={setDetail} />} />
-            <Route path="/history" element={<HistoryPage sessions={sessions} open={setDetail} />} />
-            <Route path="/settings" element={<SettingsPage config={config} preferences={preferences} online={online}
-              monitoring={status.id !== null || busy} save={saveSettings} clearDatabase={clearDatabase} />} />
-            {legalPages.map(({ path, title, description, sections }) =>
-              <Route path={path} key={path} element={<>
-                <Head title={title} description={description} />
-                <article className="legal-copy">
-                  {sections.map(([heading, copy]) =>
-                    <section key={heading}><h2>{heading}</h2><p>{copy}</p></section>)}
-                </article>
-              </>} />)}
-            <Route path="/analysis" element={<Navigate to={`/monitor${location.search}#traffic`} replace />} />
-            <Route path="/detection" element={<Navigate to="/alerts?view=rules" replace />} />
-            <Route path="/report" element={<Navigate to={`/history?report=${sessionNumber(new URLSearchParams(location.search).get("session")) ?? "latest"}`} replace />} />
-            <Route path="*" element={<Navigate to="/monitor" replace />} />
-          </Routes>
-        </Suspense>
-      </div>
-    </main>
+      </header>
+      <main className="main" id="main" tabIndex={-1}>
+        {online === false && <p className="workspace-disconnected" role="status">
+          <TriangleAlert size={14} aria-hidden="true" /> Local server disconnected
+        </p>}
+        <div className="page-content" ref={pageContent}>
+          <Suspense fallback={<><Head title={page} /><p className="muted" role="status">Loading {page.toLowerCase()}…</p></>}>
+            <RouteHeadingFocus root={pageContent} lastPath={lastFocusedPath} />
+            <Routes>
+              <Route path="/monitor" element={<MonitorPage status={status} act={act} busy={busy || online !== true} defaults={preferences} />} />
+              <Route path="/alerts" element={<AlertsPage alerts={alerts} config={config} activeId={status.id} open={setDetail} />} />
+              <Route path="/history" element={<HistoryPage sessions={sessions} open={setDetail} />} />
+              <Route path="/settings" element={<SettingsPage config={config} preferences={preferences} online={online}
+                monitoring={status.id !== null || busy} save={saveSettings} clearDatabase={clearDatabase} />} />
+              {legalPages.map(({ path, title, description, sections }) =>
+                <Route path={path} key={path} element={<>
+                  <Head title={title} description={description} />
+                  <article className="legal-copy">
+                    {sections.map(([heading, copy]) =>
+                      <section key={heading}><h2>{heading}</h2><p>{copy}</p></section>)}
+                  </article>
+                </>} />)}
+              <Route path="/analysis" element={<Navigate to={`/monitor${location.search}#traffic`} replace />} />
+              <Route path="/detection" element={<Navigate to="/alerts?view=rules" replace />} />
+              <Route path="/report" element={<Navigate to={`/history?report=${sessionNumber(new URLSearchParams(location.search).get("session")) ?? "latest"}`} replace />} />
+              <Route path="*" element={<Navigate to="/monitor" replace />} />
+            </Routes>
+          </Suspense>
+        </div>
+      </main>
+    </div>
     <footer className="app-footer">
       <div className="app-footer-inner">
         <Link className="app-footer-mark" to="/monitor" aria-label="Go to Monitor">
