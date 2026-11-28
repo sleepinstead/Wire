@@ -221,7 +221,7 @@ function RecordTime({ timestamp }: { timestamp: number }) {
 function RecordsTable({ label, variant, columns, children }: {
   label: string; variant: "alerts" | "history"; columns: readonly (readonly [string, string])[]; children: ReactNode;
 }) {
-  return <div className="card records-panel">
+  return <div className="card records-panel" role="region" aria-label={label} tabIndex={0}>
     <table className={`records-table records-${variant}`} role="table" aria-label={label}>
       <thead role="rowgroup"><tr role="row">{columns.map(([key, title]) =>
         <th key={key} scope="col" role="columnheader" data-cell={key}>{title}</th>)}</tr></thead>
