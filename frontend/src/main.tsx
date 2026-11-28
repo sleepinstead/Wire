@@ -647,14 +647,14 @@ function AlertsPage({ alerts, config, activeId, open }: {
         <Link aria-current={!showRules ? "page" : undefined} to={eventsPath}>Events</Link>
         <Link aria-current={showRules ? "page" : undefined} to={session ? `${eventsPath}&view=rules` : "/alerts?view=rules"}>Rules</Link>
       </nav>
-      {!showRules && <div className="alerts-toolbar-end">
+      <div className="alerts-toolbar-end" inert={showRules}>
         {session ? <div className="actions align-center"><Badge>Session #{session}</Badge><Link className="btn btn-ghost btn-sm" to="/alerts">Clear session</Link></div> :
           <span className="muted small">{num(visibleAlerts.length)} {visibleAlerts.length === 1 ? "alert" : "alerts"}{events.length === 200 && filter === "all" ? " shown" : ""}</span>}
         <div className="segmented" role="group" aria-label="Severity">{["all", "high", "medium"].map(severity =>
           <button key={severity} aria-pressed={filter === severity} onClick={() => setFilter(severity)}>
             {severity === "all" ? "All severities" : severity[0].toUpperCase() + severity.slice(1)}
           </button>)}</div>
-      </div>}
+      </div>
     </div>
     {showRules ? <Rules config={config} /> :
       error ? <p className="callout" role="alert">{error}</p> : session && !summary ? <p role="status" className="muted">Loading session alerts…</p> :

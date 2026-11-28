@@ -37,6 +37,7 @@
   margin-inline-start: auto;
   padding-block-end: var(--space-2);
 }
+.alerts-toolbar-end[inert] { visibility: hidden; }
 
 .section-tabs {
   display: flex;
