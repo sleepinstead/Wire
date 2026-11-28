@@ -1,14 +1,15 @@
-import { spawn, spawnSync } from "node:child_process";
+import { fork, spawnSync } from "node:child_process";
+import { once } from "node:events";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { setTimeout as delay } from "node:timers/promises";
+import { createRequire } from "node:module";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 process.chdir(root);
 
 const [major, minor] = process.versions.node.split(".").map(Number);
 if (major < 22 || (major === 22 && minor < 13)) {
-  console.error("ITDS needs Node.js 22.13 or newer for built-in SQLite support.");
+  console.error("Wire needs Node.js 22.13 or newer for built-in SQLite support.");
   process.exit(1);
 }
 
@@ -22,67 +23,58 @@ function run(command, args) {
 }
 
 const manifest = readFileSync("frontend/package-lock.json", "utf8");
-const stamp = "frontend/node_modules/.itds-installed";
+const stamp = "frontend/node_modules/.wire-installed";
 if (!existsSync(stamp) || readFileSync(stamp, "utf8") !== manifest) {
   run("npm", ["--prefix", "frontend", "ci", "--no-audit"]);
   writeFileSync(stamp, manifest);
 }
 run("npm", ["--prefix", "frontend", "run", "build"]);
 
-const children = [
-  spawn(process.execPath, ["backend/server.mjs"], {
-    stdio: "inherit",
-    env: { ...process.env, WIRE_QUIET_STARTUP: "1" },
-  }),
-  spawn(process.execPath, ["frontend/node_modules/vite/bin/vite.js", "preview", "frontend", "--logLevel", "warn"], {
-    stdio: ["ignore", "inherit", "inherit"],
-  }),
-];
+const requireFrontend = createRequire(new URL("../frontend/package.json", import.meta.url));
+const { preview } = await import(pathToFileURL(requireFrontend.resolve("vite")).href);
+let backend;
+let web;
 let stopping = false;
+let running = false;
 function stop(code) {
   if (stopping) return;
   stopping = true;
   process.exitCode = code;
-  for (const child of children) child.kill("SIGTERM");
-}
-for (const child of children) {
-  child.on("exit", (code, signal) => {
-    if (!stopping) {
-      console.error(`Wire process exited unexpectedly (${signal ?? code}).`);
-      stop(code || 1);
-    }
+  backend?.kill("SIGTERM");
+  if (web) void web.close().catch(error => {
+    console.error(`Wire shutdown: ${error.message}`);
+    process.exitCode = 1;
   });
-  child.on("error", (error) => { console.error(error.message); stop(1); });
 }
 process.on("SIGINT", () => stop(0));
 process.on("SIGTERM", () => stop(0));
 
-const preview = "http://127.0.0.1:4173";
-const backend = `http://127.0.0.1:${process.env.ITDS_PORT ?? 4174}`;
-async function isReady(url) {
-  try {
-    const response = await fetch(url, { signal: AbortSignal.timeout(500) });
-    await response.body?.cancel();
-    return response.ok;
-  } catch {
+async function startBackend() {
+  backend = fork("backend/server.mjs", {
+    env: { ...process.env, WIRE_SERVE_FRONTEND: "0" },
+  });
+  const exited = once(backend, "exit").then(([code, signal]) => {
+    if (running && !stopping) console.error(`Wire backend exited unexpectedly (${signal ?? code}).`);
+    stop(code || 1);
     return false;
-  }
+  });
+  const ready = once(backend, "message", { signal: AbortSignal.timeout(10000) })
+    .then(([message]) => message?.ready === true);
+  return Promise.race([ready, exited]);
 }
 
-async function waitForStartup() {
-  const deadline = Date.now() + 10000;
-  while (!stopping && Date.now() < deadline) {
-    if (await isReady(backend + "/api/status") &&
-        await isReady(preview + "/api/status") && await isReady(preview + "/monitor")) return true;
-    await delay(100);
+try {
+  web = await preview({ root: "frontend", logLevel: "warn" });
+  if (stopping) {
+    await web.close();
+  } else if (await startBackend() && !stopping) {
+    running = true;
+    console.log(new URL("monitor", web.resolvedUrls.local[0]).href);
   }
-  return false;
-}
-
-const ready = await waitForStartup();
-if (!stopping && ready) {
-  console.log(preview + "/monitor");
-} else if (!stopping) {
-  console.error("Wire did not become ready. Check that ports 4173 and 4174 are available.");
-  stop(1);
+} catch (error) {
+  if (!stopping) {
+    const message = error.name === "AbortError" ? "The backend did not become ready." : error.message;
+    console.error(`Wire startup: ${message}`);
+    stop(1);
+  }
 }

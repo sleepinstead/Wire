@@ -27,7 +27,7 @@ test("a local demo can be recorded, reviewed, exported and cleared", async t => 
   await new Promise(resolve => probe.close(resolve));
   const origin = `http://127.0.0.1:${port}`;
   const child = spawn(process.execPath, [entry], {
-    env: { ...process.env, ITDS_PORT: String(port), ITDS_DATA_DIR: directory, WIRE_SERVE_FRONTEND: "0" },
+    env: { ...process.env, WIRE_PORT: String(port), WIRE_DATA_DIR: directory, WIRE_SERVE_FRONTEND: "0" },
     stdio: ["ignore", "pipe", "pipe"],
   });
   let diagnostic = "";
@@ -83,6 +83,7 @@ test("a local demo can be recorded, reviewed, exported and cleared", async t => 
   assert.equal((await request(`/sessions/${session.id}?span=invalid`)).status, 422);
   const report = await request(`/sessions/${session.id}/export`);
   assert.equal(report.status, 200);
+  assert.equal(report.headers.get("content-disposition"), `attachment; filename="wire-session-${session.id}.csv"`);
   assert.match(report.headers.get("content-type"), /text\/csv/);
   assert.match(await report.text(), /Protocol,Source,Packets,Bytes/);
   assert.deepEqual(await (await request("/sessions", "DELETE")).json(), { deletedSessions: 1 });

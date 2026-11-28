@@ -14,6 +14,8 @@ npm start
 
 Then open [Wire in your browser](http://127.0.0.1:4174/monitor). Leave Terminal running while you use the app. After the initial install and build, you can run the demo offline. The app runs locally on your Mac.
 
+If port 4174 is already in use, start Wire on a free port with `WIRE_PORT=4180 npm start` and open the address it prints.
+
 ## Try the demo
 
 On the **Monitor** page, choose **Demo** and click **Start monitoring**. The chart shows packet counts and how much data is moving. Below it, you can see which protocols are in use, where the most traffic is coming from, and a list of recent packets.

@@ -8,14 +8,16 @@ import { Monitor } from "./monitor.mjs";
 import { prepareFrontend, serveFrontend } from "./frontend.mjs";
 import { ApiError, demoPaceIntervals, limits, migrateLegacyDatabase, Storage } from "./storage.mjs";
 
-const dataDir = process.env.ITDS_DATA_DIR || fileURLToPath(new URL("../data/", import.meta.url));
+// Accept the old variable names so existing installations keep their port and database.
+const configuredDataDir = process.env.WIRE_DATA_DIR || process.env.ITDS_DATA_DIR;
+const dataDir = configuredDataDir || fileURLToPath(new URL("../data/", import.meta.url));
 const database = join(dataDir, "database.sqlite");
-const legacyDatabase = join(process.env.ITDS_DATA_DIR || fileURLToPath(new URL("./data/", import.meta.url)), "itds.sqlite3");
+const legacyDatabase = join(configuredDataDir || fileURLToPath(new URL("./data/", import.meta.url)), "itds.sqlite3");
 const capturePipe = fileURLToPath(new URL("./capture.pipe", import.meta.url));
 const serveBuiltFrontend = process.env.WIRE_SERVE_FRONTEND === "1";
-const apiPort = Number(process.env.ITDS_PORT ?? 4174);
+const apiPort = Number(process.env.WIRE_PORT ?? process.env.ITDS_PORT ?? 4174);
 if (!Number.isInteger(apiPort) || apiPort < 1 || apiPort > 65535) {
-  throw new Error("ITDS_PORT must be an integer from 1 to 65535.");
+  throw new Error("WIRE_PORT must be an integer from 1 to 65535.");
 }
 const hostnames = ["127.0.0.1", "localhost"];
 const localAuthorities = new Set(hostnames.flatMap(host =>
@@ -166,7 +168,7 @@ async function route(request, response) {
       try {
         response.writeHead(200, {
           "Content-Type": "text/csv; charset=utf-8",
-          "Content-Disposition": `attachment; filename="itds-session-${id}.csv"`,
+          "Content-Disposition": `attachment; filename="wire-session-${id}.csv"`,
         });
         await pipeline(Readable.from(storage.export(id, record)), response, { signal: AbortSignal.timeout(30000) });
       } finally {
@@ -208,7 +210,9 @@ const server = createServer({
 });
 
 server.on("error", error => {
-  console.error("ITDS API:", error.message);
+  console.error(error.code === "EADDRINUSE"
+    ? `Wire can’t start because port ${apiPort} is already in use. Stop the app using it or set WIRE_PORT to a free port.`
+    : `Wire API: ${error.message}`);
   process.exitCode = 1;
 });
 if (serveBuiltFrontend) {
@@ -232,11 +236,13 @@ server.listen(apiPort, "127.0.0.1", () => {
     storage = new Storage(database);
     storage.recoverSessions();
     monitor = new Monitor(storage, capturePipe);
-    if (process.env.WIRE_QUIET_STARTUP !== "1") {
+    if (process.send) {
+      process.send({ ready: true });
+    } else {
       console.log(`http://127.0.0.1:${apiPort}${serveBuiltFrontend ? "/monitor" : ""}`);
     }
   } catch (error) {
-    console.error("ITDS startup:", error.message);
+    console.error("Wire startup:", error.message);
     storage?.db.close();
     server.close();
     process.exitCode = 1;
@@ -254,7 +260,7 @@ async function shutdown() {
   clearTimeout(timer);
   for (const result of results) {
     if (result.status !== "rejected") continue;
-    console.error("ITDS shutdown:", result.reason.message);
+    console.error("Wire shutdown:", result.reason.message);
     process.exitCode = 1;
   }
   storage?.db.close();

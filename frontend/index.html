@@ -15,8 +15,9 @@
     (() => {
       let theme = "light";
       try {
-        if (localStorage.getItem("itds-theme") === "dark") theme = "dark";
-        const saved = JSON.parse(localStorage.getItem("itds-preferences") ?? "null")?.theme;
+        const current = localStorage.getItem("wire-preferences");
+        if (current === null && localStorage.getItem("itds-theme") === "dark") theme = "dark";
+        const saved = JSON.parse(current ?? localStorage.getItem("itds-preferences") ?? "null")?.theme;
         if (saved === "dark" || saved === "light") theme = saved;
         if (saved === "system") theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
       } catch {

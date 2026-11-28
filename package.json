@@ -1,5 +1,5 @@
 {
-  "name": "itds",
+  "name": "wire",
   "private": true,
   "scripts": {
     "dev": "node scripts/dev.mjs",

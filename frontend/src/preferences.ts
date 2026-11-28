@@ -25,26 +25,34 @@ export type Preferences = {
   popups: "all" | "high" | "off";
 };
 
-const key = "itds-preferences";
+const key = "wire-preferences";
+const legacyKey = "itds-preferences";
+const legacyThemeKey = "itds-theme";
 
 export function loadPreferences(): Preferences {
   const defaults: Preferences = { theme: "light", capture: "demo", range: "all", popups: "all" };
   try {
-    if (localStorage.getItem("itds-theme") === "dark") defaults.theme = "dark";
-    const saved = JSON.parse(localStorage.getItem(key) ?? "null");
-    if (!saved) return defaults;
-    return {
-      theme: ["system", "light", "dark"].includes(saved.theme) ? saved.theme : defaults.theme,
-      capture: saved.capture === "live" ? "live" : defaults.capture,
-      range: saved.range === "minute" ? "minute" : defaults.range,
-      popups: saved.popups === "high" || saved.popups === "off" ? saved.popups : defaults.popups,
+    const current = localStorage.getItem(key);
+    const legacy = current === null ? localStorage.getItem(legacyKey) : null;
+    const legacyTheme = current === null ? localStorage.getItem(legacyThemeKey) : null;
+    if (legacyTheme === "dark") defaults.theme = "dark";
+    const saved = JSON.parse(current ?? legacy ?? "null");
+    const preferences: Preferences = {
+      theme: ["system", "light", "dark"].includes(saved?.theme) ? saved.theme : defaults.theme,
+      capture: saved?.capture === "live" ? "live" : defaults.capture,
+      range: saved?.range === "minute" ? "minute" : defaults.range,
+      popups: saved?.popups === "high" || saved?.popups === "off" ? saved.popups : defaults.popups,
     };
+    if (current === null && (legacy !== null || legacyTheme !== null)) writePreferences(preferences);
+    return preferences;
   } catch { return defaults; }
 }
 
 export function writePreferences(value: Preferences): boolean {
   try {
     localStorage.setItem(key, JSON.stringify(value));
+    localStorage.removeItem(legacyKey);
+    localStorage.removeItem(legacyThemeKey);
     return true;
   } catch {
     return false;
