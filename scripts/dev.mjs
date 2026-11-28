@@ -72,7 +72,8 @@ async function isReady(url) {
 async function waitForStartup() {
   const deadline = Date.now() + 10000;
   while (!stopping && Date.now() < deadline) {
-    if (await isReady(backend + "/api/status") && await isReady(preview + "/monitor")) return true;
+    if (await isReady(backend + "/api/status") &&
+        await isReady(preview + "/api/status") && await isReady(preview + "/monitor")) return true;
     await delay(100);
   }
   return false;

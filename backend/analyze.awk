@@ -85,7 +85,7 @@ function is_address(address, family,    tail) {
     return is_ipv4(tail)
 }
 
-function capture(line,    fields, header, body, part, src, dst, src_ip, dst_ip, port, proto, flags, syn, number) {
+function capture(line,    fields, header, body, part, src, dst, src_ip, dst_ip, port, proto, flags, syn, number, echo) {
     # Verbose tcpdump prints the IPv4 header and endpoints on separate lines.
     # IPv6 generally carries both on the same line.
     if (line ~ /^[0-9]+\.[0-9]+ IP6? /) {
@@ -149,9 +149,12 @@ function capture(line,    fields, header, body, part, src, dst, src_ip, dst_ip, 
             }
         }
     }
+    if (proto == "ICMP" || proto == "ICMPv6") {
+        sub(/^[^[:space:]]+ +> +[^[:space:]]+: +/, "", body)
+        echo = body ~ /^(\[[^]]+\] +)?ICMP6?,? echo request([, ]|$)/
+    }
     if (is_address(src, capture_family) && is_address(dst, capture_family))
-        packet(capture_ts, src, dst, proto, port, capture_bytes, syn,
-               (proto == "ICMP" || proto == "ICMPv6") && body ~ /:.*ICMP6?,? echo request([, ]|$)/)
+        packet(capture_ts, src, dst, proto, port, capture_bytes, syn, echo)
     capture_family = ""
 }
 

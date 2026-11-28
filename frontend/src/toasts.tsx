@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { ArrowUpRight, Check, ChevronRight, CircleAlert, Info, ShieldAlert, TriangleAlert, X } from "lucide-react";
 import { AnimatePresence, LazyMotion, domAnimation, m, useIsPresent } from "motion/react";
-import type { Preferences } from "./preferences";
+import { showAlertPopup, type Preferences } from "./preferences";
 import "./styles/toasts.css";
 
 const toastTypes = {
@@ -39,7 +39,8 @@ export function useToasts() {
   const dismiss = useCallback((id: number) => setNotices(current => current.filter(notice => notice.id !== id)), []);
   const filterAlertNotices = useCallback((filter: Preferences["popups"]) => {
     if (filter === "all") return;
-    setNotices(current => current.filter(notice => notice.type !== "medium" && (filter === "high" || notice.type !== "high")));
+    setNotices(current => current.filter(({ type }) =>
+      type === "success" || type === "error" || showAlertPopup(filter, type)));
   }, []);
 
   return { notices, notify, dismiss, filterAlertNotices };

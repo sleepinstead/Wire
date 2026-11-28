@@ -14,7 +14,7 @@ import "./styles/pages.css";
 import "./styles/monitor.css";
 import { ToastViewport, useToasts } from "./toasts";
 import { legalPages } from "./legal";
-import { echoRule, echoThreshold, loadPreferences, ruleUnits, rules, writePreferences, type AlertSeverity, type Config, type EngineSettings, type Mode, type Preferences, type Rule, type Span } from "./preferences";
+import { echoRule, echoThreshold, loadPreferences, ruleUnits, rules, showAlertPopup, writePreferences, type AlertSeverity, type Config, type EngineSettings, type Mode, type Preferences, type Rule, type Span } from "./preferences";
 
 const SettingsPage = lazy(() => import("./settings").then(module => ({ default: module.SettingsPage })));
 
@@ -820,7 +820,7 @@ function App() {
         else if (latest.length) {
           setAlerts(current => [...latest.slice().reverse(), ...current].slice(0, 200));
           const filter = prefsRef.current.popups;
-          const visible = filter === "off" ? [] : filter === "high" ? latest.filter(alert => alert.severity === "high") : latest;
+          const visible = latest.filter(alert => showAlertPopup(filter, alert.severity));
           notify(visible.map(alert => ({
             type: alert.severity,
             title: alert.title,
