@@ -176,6 +176,13 @@ tbody tr:last-child td {
 }
 @media screen and (min-width: 721px) {
   .records-panel { scroll-padding-block-start: 42px; }
+  .records-panel:has(> .records-alerts) { scrollbar-gutter: stable; }
+  .records-alerts { table-layout: fixed; }
+  .records-alerts thead [data-cell="detection"] { width: 32%; }
+  .records-alerts thead [data-cell="severity"] { width: 13%; }
+  .records-alerts thead [data-cell="source"] { width: 21%; }
+  .records-alerts thead [data-cell="time"] { width: 20%; }
+  .records-alerts thead [data-cell="session"] { width: 14%; }
   .records-table thead th {
     position: sticky;
     inset-block-start: 0;
