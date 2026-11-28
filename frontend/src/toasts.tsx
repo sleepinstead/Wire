@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
-import { ArrowUpRight, Check, ChevronRight, CircleAlert, ShieldAlert, TriangleAlert, X } from "lucide-react";
+import { ArrowUpRight, Check, ChevronRight, CircleAlert, Info, ShieldAlert, TriangleAlert, X } from "lucide-react";
 import { AnimatePresence, LazyMotion, domAnimation, m, useIsPresent } from "motion/react";
 import type { Preferences } from "./preferences";
 import "./styles/toasts.css";
@@ -8,6 +8,7 @@ const toastTypes = {
   error: { icon: CircleAlert, label: "Error", timeout: 8000 },
   high: { icon: ShieldAlert, label: "High severity", timeout: 10000 },
   medium: { icon: TriangleAlert, label: "Medium severity", timeout: 8000 },
+  low: { icon: Info, label: "Low severity", timeout: 6000 },
   success: { icon: Check, label: "", timeout: 4000 },
 };
 const queueSize = 5;

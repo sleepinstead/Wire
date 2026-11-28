@@ -14,7 +14,7 @@ import "./styles/pages.css";
 import "./styles/monitor.css";
 import { ToastViewport, useToasts } from "./toasts";
 import { legalPages } from "./legal";
-import { loadPreferences, ruleUnits, rules, writePreferences, type Config, type EngineSettings, type Mode, type Preferences, type Rule, type Span } from "./preferences";
+import { echoRule, echoThreshold, loadPreferences, ruleUnits, rules, writePreferences, type AlertSeverity, type Config, type EngineSettings, type Mode, type Preferences, type Rule, type Span } from "./preferences";
 
 const SettingsPage = lazy(() => import("./settings").then(module => ({ default: module.SettingsPage })));
 
@@ -30,7 +30,7 @@ type Status = {
 };
 type Session = { id: number; mode: Mode; started: number; ended: number | null };
 type Saved = Session & { packets: number; bytes: number; alerts: number };
-type Alert = { id: number; session_id: number; ts: number; title: string; rule: Rule; source: string; severity: string; observed: number; threshold: number; metric: string; window: number; mode: Mode };
+type Alert = { id: number; session_id: number; ts: number; title: string; rule: Rule | "echo"; source: string; severity: AlertSeverity; observed: number; threshold: number; metric: string; window: number; mode: Mode };
 type Packet = { ts: number; source: string; destination: string; protocol: string; port: number | null; bytes: number };
 type Summary = {
   session: Session; packets: number; bytes: number; alert_count: number; elapsed: number;
@@ -74,6 +74,17 @@ function Empty({ title, children }: { title: string; children: ReactNode }) {
 
 function Badge({ children, tone = "neutral" }: { children: ReactNode; tone?: string }) {
   return <span className="verdict-badge" data-tone={tone}>{children}</span>;
+}
+
+const severities = {
+  high: { label: "High", tone: "danger" },
+  medium: { label: "Medium", tone: "warn" },
+  low: { label: "Low", tone: "info" },
+} as const;
+
+function SeverityBadge({ severity }: { severity: AlertSeverity }) {
+  const { label, tone } = severities[severity];
+  return <Badge tone={tone}>{label}</Badge>;
 }
 
 const packetColumns = ["Time", "Source", "Destination", "Protocol", "Port", "Bytes"];
@@ -243,7 +254,7 @@ function AlertTable({ alerts, open, filtered = false }: { alerts: Alert[]; open:
         </button>
       </th>
       <td role="cell" data-cell="severity">
-        <Badge tone={alert.severity === "high" ? "danger" : "warn"}>{alert.severity === "high" ? "High" : "Medium"}</Badge>
+        <SeverityBadge severity={alert.severity} />
       </td>
       <td role="cell" data-cell="source">
         <span className="record-mobile-label" aria-hidden="true">Source IP</span>
@@ -297,9 +308,9 @@ function HistoryTable({ sessions }: { sessions: Saved[] }) {
 function AlertDetail({ alert, close }: { alert: Alert; close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [copyStatus, setCopyStatus] = useState<"copied" | "failed" | null>(null);
-  const rule = rules.find(([key]) => key === alert.rule);
+  const rule = detectionRules.find(([key]) => key === alert.rule);
   const Icon = rule ? ruleIcons[rule[0]] : TriangleAlert;
-  const severity = alert.severity === "high" ? "High" : alert.severity === "medium" ? "Medium" : alert.severity;
+  const severity = severities[alert.severity].label;
   useEffect(() => {
     const node = dialog.current;
     if (node && !node.open) node.showModal();
@@ -587,7 +598,8 @@ function TrafficDetails({ summary, scrollSources = false, capturing = false }: {
   </>;
 }
 
-const ruleIcons = { ports: ScanLine, syn: Network, spike: Activity };
+const detectionRules = [...rules, echoRule] as const;
+const ruleIcons = { ports: ScanLine, syn: Network, spike: Activity, echo: Radio };
 
 function Rules({ config }: { config: Config | null }) {
   return <section className="card rules-panel" aria-labelledby="rules-title">
@@ -601,8 +613,10 @@ function Rules({ config }: { config: Config | null }) {
       </Link>
     </header>
     <ul className="rule-list" role="list">
-      {rules.map(([key, name, description, severity]) => {
+      {detectionRules.map(([key, name, description, severity]) => {
         const Icon = ruleIcons[key];
+        const threshold = key === "echo" ? echoThreshold : config?.[key];
+        const unit = key === "echo" ? "echo requests" : ruleUnits[key];
         return <li className="rule-row" key={key}>
           <div className="rule-identity">
             <span className="rule-icon"><Icon size={17} strokeWidth={1.8} aria-hidden="true" /></span>
@@ -614,13 +628,13 @@ function Rules({ config }: { config: Config | null }) {
           <dl className="rule-meta">
             <div>
               <dt>Threshold</dt>
-              <dd className="rule-threshold">{config
-                ? <><strong>{num(config[key])}</strong> <span>{ruleUnits[key]}</span></>
+              <dd className="rule-threshold">{threshold !== undefined
+                ? <><strong>{num(threshold)}</strong> <span>{unit}</span></>
                 : <span>Unavailable</span>}</dd>
             </div>
             <div>
               <dt>Severity</dt>
-              <dd><Badge tone={severity === "high" ? "danger" : "warn"}>{severity === "high" ? "High" : "Medium"}</Badge></dd>
+              <dd><SeverityBadge severity={severity} /></dd>
             </div>
           </dl>
         </li>;
@@ -650,9 +664,9 @@ function AlertsPage({ alerts, config, activeId, open }: {
       <div className="alerts-toolbar-end" inert={showRules}>
         {session ? <div className="actions align-center"><Badge>Session #{session}</Badge><Link className="btn btn-ghost btn-sm" to="/alerts">Clear session</Link></div> :
           <span className="muted small">{num(visibleAlerts.length)} {visibleAlerts.length === 1 ? "alert" : "alerts"}{events.length === 200 && filter === "all" ? " shown" : ""}</span>}
-        <div className="segmented" role="group" aria-label="Severity">{["all", "high", "medium"].map(severity =>
+        <div className="segmented" role="group" aria-label="Severity">{(["all", "high", "medium", "low"] as const).map(severity =>
           <button key={severity} aria-pressed={filter === severity} onClick={() => setFilter(severity)}>
-            {severity === "all" ? "All severities" : severity[0].toUpperCase() + severity.slice(1)}
+            {severity === "all" ? "All severities" : severities[severity].label}
           </button>)}</div>
       </div>
     </div>
@@ -808,7 +822,7 @@ function App() {
           const filter = prefsRef.current.popups;
           const visible = filter === "off" ? [] : filter === "high" ? latest.filter(alert => alert.severity === "high") : latest;
           notify(visible.map(alert => ({
-            type: alert.severity === "high" ? "high" : "medium",
+            type: alert.severity,
             title: alert.title,
             description: `${alert.source} · ${label(alert.mode)}`,
             action: { label: "View alert", run: () => setDetail(alert) },

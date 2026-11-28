@@ -18,7 +18,7 @@ Then open [Wire in your browser](http://127.0.0.1:4174/monitor). Leave Terminal 
 
 On the **Monitor** page, choose **Demo** and click **Start monitoring**. The chart shows packet counts and how much data is moving. Below it, you can see which protocols are in use, where the most traffic is coming from, and a list of recent packets.
 
-At the default **Presentation** pace, let the demo run for about 25 seconds. You’ll see alerts for a possible port scan, repeated attempts to start a TCP connection, and a sudden burst of traffic. Open an alert to see what Wire counted and what threshold triggered it. You can mute the chime from the top bar and still see the alerts.
+At the default **Presentation** pace, let the demo run for about 30 seconds. You’ll see alerts for a possible port scan, repeated TCP connection starts, a traffic spike, and repeated ping requests. The ping alert is low severity and triggers after 12 echo requests from one source in 10 seconds. Open an alert to see what Wire counted and what threshold triggered it. You can mute the chime from the top bar and still see the alerts.
 
 > **Screenshot placeholder — Monitor dashboard during a demo session**
 

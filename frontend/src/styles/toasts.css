@@ -42,6 +42,7 @@
 .toast-card[inert] { pointer-events: none; }
 .toast-card[data-type="high"] { --toast-accent: var(--notice-high); }
 .toast-card[data-type="medium"] { --toast-accent: var(--notice-medium); }
+.toast-card[data-type="low"] { --toast-accent: light-dark(#315e96, #95bff4); }
 .toast-card[data-type="error"] { --toast-accent: var(--danger); }
 .toast-icon {
   display: grid;

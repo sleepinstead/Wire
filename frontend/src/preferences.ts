@@ -5,6 +5,9 @@ export const rules = [
 ] as const;
 
 export type Rule = typeof rules[number][0];
+export const echoRule = ["echo", "Repeated ping requests", "ICMP echo requests from the same source.", "low"] as const;
+export const echoThreshold = 12;
+export type AlertSeverity = "high" | "medium" | "low";
 export const ruleUnits: Record<Rule, string> = { ports: "ports", syn: "SYNs", spike: "packets" };
 export type Mode = "live" | "demo";
 export type Span = "minute" | "all";

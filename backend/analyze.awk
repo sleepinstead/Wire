@@ -1,6 +1,7 @@
 BEGIN {
     FS = OFS = "\t"
     window = 10
+    threshold["echo"] = 12
     protocol_names[1] = "ICMP"
     protocol_names[6] = "TCP"
     protocol_names[17] = "UDP"
@@ -13,6 +14,7 @@ function expire(now,    src, pair, port_key) {
         src = sources[first]
         if (--packets[src] == 0) delete packets[src]
         if (syns[first] && --starts[src] == 0) delete starts[src]
+        if (echoes[first] && --echo_count[src] == 0) delete echo_count[src]
         port_key = ports[first]
         if (port_key != "" && --port_count[port_key] == 0) {
             pair = pairs[first]
@@ -22,6 +24,7 @@ function expire(now,    src, pair, port_key) {
         delete timestamps[first]
         delete sources[first]
         delete syns[first]
+        delete echoes[first]
         delete ports[first]
         delete pairs[first]
         first++
@@ -36,15 +39,17 @@ function alert(rule, key, observed, ts, src,    prior) {
     printf "alert\t%.6f\t%s\t%s\t%d\t%d\n", ts, rule, src, observed, threshold[rule]
 }
 
-function packet(ts, src, dst, proto, port, bytes, syn,    pair, key, bucket) {
+function packet(ts, src, dst, proto, port, bytes, syn, echo,    pair, key, bucket) {
     if (ts < current_time) ts = current_time
     current_time = ts
     expire(ts)
     timestamps[last] = ts
     sources[last] = src
     syns[last] = syn
+    echoes[last] = echo
     ports[last] = ""
     packets[src]++
+    if (echo) alert("echo", src, ++echo_count[src], ts, src)
     if (syn) {
         starts[src]++
         pair = src SUBSEP dst
@@ -145,7 +150,8 @@ function capture(line,    fields, header, body, part, src, dst, src_ip, dst_ip, 
         }
     }
     if (is_address(src, capture_family) && is_address(dst, capture_family))
-        packet(capture_ts, src, dst, proto, port, capture_bytes, syn)
+        packet(capture_ts, src, dst, proto, port, capture_bytes, syn,
+               (proto == "ICMP" || proto == "ICMPv6") && body ~ /:.*ICMP6?,? echo request([, ]|$)/)
     capture_family = ""
 }
 
@@ -170,7 +176,12 @@ $1 == "tick" {
     }
 }
 
-$1 == "scenario" && ($2 in threshold) {
+$1 == "scenario" && $2 == "echo" {
+    for (i = 0; i < threshold["echo"]; i++)
+        packet($3 + 0, "192.0.2.34", "192.0.2.20", "ICMP", "-", 64, 0, 1)
+}
+
+$1 == "scenario" && $2 != "echo" && ($2 in threshold) {
     rule = $2
     src = rule == "ports" ? "192.0.2.31" : rule == "syn" ? "192.0.2.32" : "192.0.2.33"
     for (i = 0; i < threshold[rule]; i++) {

@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { ApiError, demoPaceIntervals, now } from "./storage.mjs";
 
 const maxLineLength = 4096;
-const demoRules = ["ports", "syn", "spike"];
+const demoRules = ["ports", "syn", "spike", "echo"];
 function demoGap(pace) {
   const [min, max] = demoPaceIntervals[pace];
   return randomInt(min, max + 1);

@@ -12,6 +12,7 @@ export const rules = Object.freeze({
   ports: ["Possible port scan", "Distinct TCP destination ports", "medium"],
   syn: ["Repeated SYN activity", "TCP connection starts", "high"],
   spike: ["Traffic spike", "Packets from one source", "medium"],
+  echo: ["Repeated ping requests", "ICMP echo requests from one source", "low"],
 });
 
 export const now = () => Date.now() / 1000;
