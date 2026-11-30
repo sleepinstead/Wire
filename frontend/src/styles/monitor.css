@@ -287,6 +287,9 @@
 .drawer-counts > div + div { padding-inline-start: var(--space-3); border-inline-start: 1px solid var(--line); }
 .drawer-counts dt, .drawer-properties dt { color: var(--text-2); font-size: var(--t-xs); }
 .drawer-counts dd { margin: 0; font-size: var(--t-xl); line-height: 1.25; font-weight: 620; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.drawer-threat { padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: var(--r-md); }
+.drawer-threat h3 { color: var(--text-2); font-size: var(--t-xs); font-weight: 600; }
+.drawer-threat p { margin: var(--space-1) 0 0; color: var(--text-2); font-size: var(--t-xs); line-height: 1.45; }
 .drawer-properties { margin: 0; }
 .drawer-properties > div {
   display: grid;

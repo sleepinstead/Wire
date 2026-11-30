@@ -82,6 +82,14 @@ const severities = {
   low: { label: "Low", tone: "info" },
 } as const;
 
+const threatDescriptions: Record<Alert["rule"], string> = {
+  ports: "Many ports contacted by one source may indicate a scan to find available services. Authorized network tools can cause this too.",
+  syn: "Many connection starts may indicate probing or a SYN flood. Check whether the source is expected; this alert doesn’t confirm an outage or successful connection.",
+  spike: "A burst of packets may come from automated activity or a normal transfer. Check the source and nearby traffic for context.",
+  echo: "Repeated pings can be used to find active devices, but are also common during network checks. Confirm the source is expected.",
+  ssh: "Repeated failed SSH logins may be password guessing against remote access. Check the source and authentication logs; this alert doesn’t mean anyone got in.",
+};
+
 function SeverityBadge({ severity }: { severity: AlertSeverity }) {
   const { label, tone } = severities[severity];
   return <Badge tone={tone}>{label}</Badge>;
@@ -315,6 +323,7 @@ function AlertDetail({ alert, close }: { alert: Alert; close: () => void }) {
   const rule = detectionRules.find(([key]) => key === alert.rule);
   const Icon = rule ? ruleIcons[rule[0]] : TriangleAlert;
   const severity = severities[alert.severity].label;
+  const threatDescription = threatDescriptions[alert.rule];
   useEffect(() => {
     const node = dialog.current;
     if (node && !node.open) node.showModal();
@@ -351,6 +360,10 @@ function AlertDetail({ alert, close }: { alert: Alert; close: () => void }) {
           <div><dt>Threshold</dt><dd>{num(alert.threshold)}</dd></div>
         </dl>
       </div>
+      <section className="drawer-threat" data-severity={alert.severity} aria-labelledby="drawer-threat-title">
+        <h3 id="drawer-threat-title">What this means</h3>
+        <p>{threatDescription}</p>
+      </section>
       <dl className="drawer-properties">
         <div>
           <dt>Source IP</dt>
