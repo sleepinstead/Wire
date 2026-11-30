@@ -9,6 +9,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { Monitor } from "../backend/monitor.mjs";
 import { Storage } from "../backend/storage.mjs";
+import { failedSshSource, sshDetector } from "../backend/ssh-auth.mjs";
 
 async function fixture(t) {
   const directory = await mkdtemp(join(tmpdir(), "wire-monitor-test-"));
@@ -96,6 +97,42 @@ test("live framing discards an overlong record through its newline", async t => 
   } finally {
     closeSync(writer);
   }
+});
+
+test("SSH detection uses failed OpenSSH logins, source IPs and a 60-second window", () => {
+  const source = "2001:db8::15";
+  assert.equal(failedSshSource("Failed password for invalid user sample from 192.0.2.15 port 54421 ssh2"), "192.0.2.15");
+  assert.equal(failedSshSource("Failed keyboard-interactive/pam for sample from 2001:db8::15 port 54421 ssh2 [preauth]"), source);
+  assert.equal(failedSshSource("Failed password for sample from <private> port 54421 ssh2"), null);
+  assert.equal(failedSshSource("Accepted password for sample from 192.0.2.15 port 54421 ssh2"), null);
+  assert.equal(failedSshSource("pam_unix(sshd:auth): authentication failure; rhost=192.0.2.15"), null);
+  const observe = sshDetector();
+  for (const time of [1, 2, 3, 4, 61]) assert.equal(observe(source, time), null);
+  assert.equal(observe("192.0.2.15", 61), null);
+  assert.deepEqual(observe(source, 61), [61, "ssh", source, 5, 5]);
+  assert.equal(observe(source, 62), null);
+  for (let i = 0; i < 4; i++) assert.equal(observe(source, 122), null);
+  assert.deepEqual(observe(source, 122), [122, "ssh", source, 5, 5]);
+});
+
+test("Demo records and exports the SSH alert without adding packet traffic for the failures", async t => {
+  const { monitor, storage } = await fixture(t);
+  const session = await monitor.serial(() => monitor.start("demo"));
+  await monitor.serial(async () => {
+    const current = monitor.current;
+    current.demo.remaining = ["ssh"];
+    current.demo.nextAt = 0;
+    await monitor.poll(current);
+  });
+  await monitor.serial(() => monitor.stop());
+  const report = storage.summary(session.id, "all", []);
+  const finding = report.alerts.find(alert => alert.rule === "ssh");
+  assert.equal(finding.mode, "demo");
+  assert.equal(finding.severity, "high");
+  assert.equal(finding.window, 60);
+  assert.equal(finding.observed, 5);
+  assert.ok(report.packets < 5);
+  assert.match([...storage.export(session.id, report.session)].join(""), /,ssh,192\.0\.2\.35,5,5\r\n/);
 });
 
 test("ping alerts count only echo requests for each source in the rolling window", () => {

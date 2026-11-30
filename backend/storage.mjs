@@ -1,5 +1,6 @@
 import { closeSync, constants, existsSync, fchmodSync, fstatSync, openSync, renameSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
+import { sshRule } from "./ssh-auth.mjs";
 
 export const demoPaceIntervals = Object.freeze({
   observational: [12000, 18000],
@@ -13,6 +14,7 @@ export const rules = Object.freeze({
   syn: ["Repeated SYN activity", "TCP connection starts", "high"],
   spike: ["Traffic spike", "Packets from one source", "medium"],
   echo: ["Repeated ping requests", "ICMP echo requests from one source", "low"],
+  ssh: ["Possible SSH brute-force attempt", "Failed SSH logins from one source", "high", sshRule.window],
 });
 
 export const now = () => Date.now() / 1000;
@@ -25,10 +27,10 @@ export class ApiError extends Error {
 }
 
 function shapeAlert(row) {
-  const [title, metric, severity] = Object.hasOwn(rules, row.rule)
+  const [title, metric, severity, window = 10] = Object.hasOwn(rules, row.rule)
     ? rules[row.rule]
     : ["Unrecognized alert", "Observed activity", "medium"];
-  return { ...row, title, metric, severity, window: 10 };
+  return { ...row, title, metric, severity, window };
 }
 
 function csvRow(values) {

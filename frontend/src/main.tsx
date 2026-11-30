@@ -14,7 +14,7 @@ import "./styles/pages.css";
 import "./styles/monitor.css";
 import { ToastViewport, useToasts } from "./toasts";
 import { legalPages } from "./legal";
-import { echoRule, echoThreshold, loadPreferences, ruleUnits, rules, showAlertPopup, writePreferences, type AlertSeverity, type Config, type EngineSettings, type Mode, type Preferences, type Rule, type Span } from "./preferences";
+import { echoRule, echoThreshold, loadPreferences, ruleUnits, rules, showAlertPopup, sshRule, sshThreshold, writePreferences, type AlertSeverity, type Config, type EngineSettings, type Mode, type Preferences, type Rule, type Span } from "./preferences";
 import { SettingsPage } from "./settings";
 
 const nav = [
@@ -26,10 +26,11 @@ const nav = [
 
 type Status = {
   id: number | null; mode: Mode | null; connected: boolean; error: string | null;
+  sshLog: "connecting" | "listening" | "unavailable" | "redacted" | null;
 };
 type Session = { id: number; mode: Mode; started: number; ended: number | null };
 type Saved = Session & { packets: number; bytes: number; alerts: number };
-type Alert = { id: number; session_id: number; ts: number; title: string; rule: Rule | "echo"; source: string; severity: AlertSeverity; observed: number; threshold: number; metric: string; window: number; mode: Mode };
+type Alert = { id: number; session_id: number; ts: number; title: string; rule: Rule | "echo" | "ssh"; source: string; severity: AlertSeverity; observed: number; threshold: number; metric: string; window: number; mode: Mode };
 type Packet = { ts: number; source: string; destination: string; protocol: string; port: number | null; bytes: number };
 type Summary = {
   session: Session; packets: number; bytes: number; alert_count: number; elapsed: number;
@@ -509,6 +510,12 @@ function MonitorPage({ status, act, busy, defaults }: {
         </details>
       </div>}
       {status.error && <p className="capture-error small" role="alert">{status.error}</p>}
+      {status.sshLog === "unavailable" && <p className="capture-error small" role="status">
+        SSH detection is unavailable. Wire needs read access to this computer’s SSH authentication logs.
+      </p>}
+      {status.sshLog === "redacted" && <p className="capture-error small" role="status">
+        Some SSH failures have hidden source addresses. Wire can only count failures with visible addresses.
+      </p>}
     </section>}
     <section className="traffic-section" id="traffic" tabIndex={-1} aria-labelledby="traffic-title">
       <div className="section-heading">
@@ -597,15 +604,15 @@ function TrafficDetails({ summary, scrollSources = false, capturing = false }: {
   </>;
 }
 
-const detectionRules = [...rules, echoRule] as const;
-const ruleIcons = { ports: ScanLine, syn: Network, spike: Activity, echo: Radio };
+const detectionRules = [...rules, echoRule, sshRule] as const;
+const ruleIcons = { ports: ScanLine, syn: Network, spike: Activity, echo: Radio, ssh: TriangleAlert };
 
 function Rules({ config }: { config: Config | null }) {
   return <section className="card rules-panel" aria-labelledby="rules-title">
     <header className="rules-head">
       <div>
         <h2 id="rules-title">Detection rules</h2>
-        <p className="muted small">Each rule checks the last 10 seconds of traffic.</p>
+        <p className="muted small">Traffic rules use a 10-second window. SSH detection checks 60 seconds of authentication logs.</p>
       </div>
       <Link className="btn btn-outline btn-sm" to="/settings#settings-detection">
         Edit thresholds <ArrowUpRight size={14} aria-hidden="true" />
@@ -614,8 +621,8 @@ function Rules({ config }: { config: Config | null }) {
     <ul className="rule-list" role="list">
       {detectionRules.map(([key, name, description, severity]) => {
         const Icon = ruleIcons[key];
-        const threshold = key === "echo" ? echoThreshold : config?.[key];
-        const unit = key === "echo" ? "echo requests" : ruleUnits[key];
+        const threshold = key === "ssh" ? sshThreshold : key === "echo" ? echoThreshold : config?.[key];
+        const unit = key === "ssh" ? "failed logins" : key === "echo" ? "echo requests" : ruleUnits[key];
         return <li className="rule-row" key={key}>
           <div className="rule-identity">
             <span className="rule-icon"><Icon size={17} strokeWidth={1.8} aria-hidden="true" /></span>
@@ -724,7 +731,7 @@ function SessionReport({ id, open }: { id: number; open: (alert: Alert) => void 
   </article>;
 }
 
-const initial: Status = { id: null, mode: null, connected: false, error: null };
+const initial: Status = { id: null, mode: null, connected: false, error: null, sshLog: null };
 const monitorScrollKey = "wire-monitor-scroll";
 
 function RouteHeadingFocus({ root, lastPath }: { root: RefObject<HTMLDivElement | null>; lastPath: RefObject<string> }) {
@@ -832,7 +839,7 @@ function App() {
         if (first || latest.length) cursor.current = Math.max(cursor.current ?? 0, ...latest.map(a => a.id));
         if (statusAtStart === statusVersion.current) {
           setStatus(current => current.id === s.id && current.mode === s.mode && current.connected === s.connected &&
-            current.error === s.error ? current : s);
+            current.error === s.error && current.sshLog === s.sshLog ? current : s);
           if (saved) {
             setSessions(saved);
             nextCollectionsPoll.current = performance.now() + 5000;

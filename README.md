@@ -18,7 +18,7 @@ If the backend port 4174 is already in use, run `WIRE_PORT=4180 npm run dev` to 
 
 ## Try the demo
 
-Choose **Demo** on the Monitor page and click **Start monitoring**. Give it about 30 seconds at the default pace to see simulated alerts for port scans, repeated connection starts, traffic spikes, and repeated pings. Open any alert to see what triggered it.
+Choose **Demo** on the Monitor page and click **Start monitoring**. At the default pace, give it about 40 seconds to see simulated traffic alerts and failed SSH logins. Open any alert to see what triggered it.
 
 ## Capture live traffic
 
@@ -31,6 +31,8 @@ bash scripts/capture.sh
 Enter your password if prompted. Wire uses your default network interface. To choose another, list the interfaces with `tcpdump -D` and pass its name to the script, as in `bash scripts/capture.sh en0`. Click **Stop monitoring** when you’re done.
 
 Wire shows details such as IP addresses, protocols, destination ports, and packet sizes. It doesn’t save packet contents.
+
+During a live session, Wire also watches the local SSH server’s authentication logs. It raises a High alert after five failed password or keyboard-interactive logins from one IP within 60 seconds. Ubuntu uses the system journal and macOS uses the unified log. Wire needs read access to those logs and can only count entries with a visible source IP. Demo uses invented events and makes no login requests.
 
 ## Review what happened
 

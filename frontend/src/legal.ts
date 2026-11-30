@@ -6,6 +6,7 @@ export const legalPages = [
     description: "How Wire handles information on the computer where it runs.",
     sections: [
       ["What Wire processes", "Live Capture reads packet metadata from the selected interface, including IP addresses, protocols, sizes, and destination ports when available. The app uses these details to summarize traffic and flag patterns. It does not save packet contents. Demo sessions use simulated data."],
+      ["SSH authentication logs", "During a live session, Wire checks local SSH authentication logs for failed logins. A saved SSH alert includes the source IP, time, and failure count. Wire does not save the raw authentication log or the usernames in it."],
       ["What stays on this computer", "Wire stores session summaries, alerts, and capture settings in a local database. The browser stores preferences such as theme and default capture mode, along with the Monitor page’s scroll position for reloads. The local app does not send captured data to a cloud service."],
       ["Your choices", "Start and stop capture from Monitor. In Settings, you can change how long finished sessions are kept and clear recorded data after monitoring stops. You can clear browser preferences through your browser’s site data controls. CSV files and PDFs you save are separate copies."],
     ],

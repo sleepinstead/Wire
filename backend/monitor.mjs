@@ -4,9 +4,10 @@ import { closeSync, constants, fstatSync, lstatSync, openSync, readSync, unlinkS
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { ApiError, demoPaceIntervals, now } from "./storage.mjs";
+import { followSshLog, sshDetector, sshRule } from "./ssh-auth.mjs";
 
 const maxLineLength = 4096;
-const demoRules = ["ports", "syn", "spike", "echo"];
+const demoRules = ["ports", "syn", "spike", "echo", sshRule.key];
 function demoGap(pace) {
   const [min, max] = demoPaceIntervals[pace];
   return randomInt(min, max + 1);
@@ -109,6 +110,7 @@ export class Monitor {
       mode: session?.mode ?? null,
       connected: session?.connected ?? false,
       error: session?.error ?? null,
+      sshLog: session?.sshLog ?? null,
     };
   }
 
@@ -125,6 +127,12 @@ export class Monitor {
       demo: mode === "demo" ? { nextAt: performance.now() + demoGap(config.demoPace), pace: config.demoPace, remaining: [], last: null } : null,
     };
     let pipeCreated = false;
+    const detectSsh = sshDetector();
+    session.sshAlerts = [];
+    session.sshFailure = (source, time = now()) => {
+      const finding = detectSsh(source, time);
+      if (finding && session.sshAlerts.length < 4096) session.sshAlerts.push(finding);
+    };
     try {
       if (mode === "live") {
         removePipe(this.pipe);
@@ -139,6 +147,10 @@ export class Monitor {
       session.id = this.storage.start(mode, config.retention);
       this.current = session;
       session.connected = mode === "demo";
+      if (mode === "live") {
+        session.sshLog = "connecting";
+        session.sshReader = followSshLog(session.sshFailure, status => { session.sshLog = status; });
+      }
       this.schedule(session, 0);
       return this.status();
     } catch (error) {
@@ -213,7 +225,11 @@ export class Monitor {
       demo.remaining.splice(demo.remaining.indexOf(next), 1);
       demo.last = next;
       demo.nextAt = performance.now() + demoGap(demo.pace);
-      commands.push(`scenario\t${next}\t${time}`);
+      if (next === sshRule.key) {
+        for (let i = 0; i < sshRule.threshold; i++) session.sshFailure("192.0.2.35", time);
+      } else {
+        commands.push(`scenario\t${next}\t${time}`);
+      }
     }
     await this.process(session, commands);
     return count ?? 0;
@@ -231,6 +247,7 @@ export class Monitor {
         ts: Number(ts), source: a, destination: b, protocol: c, port: d === "-" ? null : Number(d), bytes: Number(e),
       });
     }
+    alerts.push(...session.sshAlerts.splice(0));
     this.storage.writeBatch(session.id, traffic, alerts);
     if (recent.length) session.recent = [...recent.reverse(), ...session.recent].slice(0, 40);
   }
@@ -254,6 +271,7 @@ export class Monitor {
     if (!session) return this.status();
     clearTimeout(session.timer);
     try {
+      await session.sshReader?.stop();
       if (session.mode === "live" && !session.failed) {
         // Drain bounded input already waiting in the pipe before closing the session.
         for (let i = 0; i < 8; i++) {
