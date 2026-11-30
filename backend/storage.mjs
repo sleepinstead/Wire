@@ -7,8 +7,11 @@ export const demoPaceIntervals = Object.freeze({
   presentation: [5000, 7000],
   fast: [2000, 3000],
 });
-export const defaultSettings = Object.freeze({ ports: 12, syn: 30, spike: 100, retention: 30, demoPace: "presentation", sound: true });
-export const limits = Object.freeze({ ports: 50, syn: 100, spike: 250, retention: 365 });
+const scoreKeys = { ports: "scorePorts", syn: "scoreSyn", spike: "scoreSpike", echo: "scoreEcho", ssh: "scoreSsh" };
+const scoreDefaults = { scorePorts: 65, scoreSyn: 70, scoreSpike: 45, scoreEcho: 25, scoreSsh: 85 };
+export const defaultSettings = Object.freeze({ ports: 12, syn: 30, spike: 100, retention: 30, demoPace: "presentation", sound: true, ...scoreDefaults });
+export const limits = Object.freeze({ ports: 50, syn: 100, spike: 250, retention: 365, scorePorts: 100, scoreSyn: 100, scoreSpike: 100, scoreEcho: 100, scoreSsh: 100 });
+export const settingMinimum = key => key.startsWith("score") ? 0 : key === "retention" ? 1 : 2;
 export const rules = Object.freeze({
   ports: ["Possible port scan", "Distinct TCP destination ports", "medium"],
   syn: ["Repeated SYN activity", "TCP connection starts", "high"],
@@ -26,11 +29,17 @@ export class ApiError extends Error {
   }
 }
 
+function scoreAlert(rule, observed, threshold, config = defaultSettings, related = 0) {
+  const baseline = Object.hasOwn(scoreKeys, rule) ? config[scoreKeys[rule]] : 40;
+  const excess = threshold > 0 ? Math.min(10, Math.max(0, Math.round(10 * (observed / threshold - 1)))) : 0;
+  return Math.min(100, baseline + excess + 15 * Math.min(2, related));
+}
+
 function shapeAlert(row) {
   const [title, metric, severity, window = 10] = Object.hasOwn(rules, row.rule)
     ? rules[row.rule]
     : ["Unrecognized alert", "Observed activity", "medium"];
-  return { ...row, title, metric, severity, window };
+  return { ...row, title, metric, severity, window, score: row.score ?? scoreAlert(row.rule, row.observed, row.threshold) };
 }
 
 function csvRow(values) {
@@ -123,7 +132,7 @@ export class Storage {
       );
       CREATE TABLE IF NOT EXISTS alerts (
         id INTEGER PRIMARY KEY AUTOINCREMENT, session_id INTEGER REFERENCES sessions(id) ON DELETE CASCADE,
-        ts REAL, rule TEXT, source TEXT, observed INTEGER, threshold INTEGER
+        ts REAL, rule TEXT, source TEXT, observed INTEGER, threshold INTEGER, score INTEGER
       );
       CREATE INDEX IF NOT EXISTS alerts_session ON alerts(session_id, id);
       CREATE INDEX IF NOT EXISTS alerts_session_time ON alerts(session_id, ts);
@@ -134,6 +143,10 @@ export class Storage {
       );
       CREATE INDEX IF NOT EXISTS sessions_ended ON sessions(ended);
     `);
+    if (!this.db.prepare("PRAGMA table_info(alerts)").all().some(column => column.name === "score")) {
+      this.db.exec("ALTER TABLE alerts ADD COLUMN score INTEGER");
+    }
+    this.db.exec("CREATE INDEX IF NOT EXISTS alerts_source_time ON alerts(session_id, source, ts)");
     this.db.exec(`
       INSERT INTO session_totals (session_id, packets, bytes, alerts)
       SELECT s.id,
@@ -153,8 +166,10 @@ export class Storage {
         packets=packets+excluded.packets, bytes=bytes+excluded.bytes
     `);
     this.alertInsert = this.db.prepare(
-      "INSERT INTO alerts(session_id, ts, rule, source, observed, threshold) VALUES (?, ?, ?, ?, ?, ?)",
+      "INSERT INTO alerts(session_id, ts, rule, source, observed, threshold, score) VALUES (?, ?, ?, ?, ?, ?, ?)",
     );
+    this.relatedAlerts = this.db.prepare(`SELECT DISTINCT rule FROM alerts
+      WHERE session_id=? AND source=? AND ts>? AND ts<=? AND rule<>?`);
   }
 
   recoverSessions() {
@@ -208,7 +223,7 @@ export class Storage {
     for (const [key, max] of Object.entries(limits)) {
       if (!Object.hasOwn(saved, key)) continue;
       const value = saved[key];
-      const min = key === "retention" ? 1 : 2;
+      const min = settingMinimum(key);
       if (!Number.isInteger(value) || value < min || value > max) throw invalid();
       config[key] = value;
     }
@@ -251,7 +266,14 @@ export class Storage {
         packets += row[3];
         bytes += row[4];
       }
-      for (const row of alerts) this.alertInsert.run(id, ...row);
+      if (alerts.length) {
+        const config = this.settings();
+        for (const [ts, rule, source, observed, threshold] of [...alerts].sort((a, b) => a[0] - b[0])) {
+          const related = this.relatedAlerts.all(id, source, ts - 60, ts, rule)
+            .filter(row => Object.hasOwn(scoreKeys, row.rule)).length;
+          this.alertInsert.run(id, ts, rule, source, observed, threshold, scoreAlert(rule, observed, threshold, config, related));
+        }
+      }
       this.totalInsert.run(id, packets, bytes, alerts.length);
     });
   }
@@ -321,10 +343,10 @@ export class Storage {
       yield csvRow([row.ts, row.protocol, row.source, row.packets, row.bytes]);
     }
     yield csvRow([]);
-    yield csvRow(["Alert time (Unix)", "Rule", "Source", "Observed", "Threshold"]);
-    const alerts = "SELECT rowid AS cursor, ts, rule, source, observed, threshold FROM alerts WHERE session_id=?";
+    yield csvRow(["Alert time (Unix)", "Rule", "Source", "Observed", "Threshold", "Risk score"]);
+    const alerts = "SELECT rowid AS cursor, ts, rule, source, observed, threshold, score FROM alerts WHERE session_id=?";
     for (const row of exportRows(this.db, alerts, id)) {
-      yield csvRow([row.ts, row.rule, row.source, row.observed, row.threshold]);
+      yield csvRow([row.ts, row.rule, row.source, row.observed, row.threshold, row.score ?? scoreAlert(row.rule, row.observed, row.threshold)]);
     }
   }
 }

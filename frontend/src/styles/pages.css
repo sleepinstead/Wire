@@ -201,11 +201,12 @@ tbody tr:last-child td {
   .records-panel { scroll-padding-block-start: 42px; }
   .records-panel:has(> .records-alerts) { scrollbar-gutter: stable; }
   .records-alerts { table-layout: fixed; }
-  .records-alerts thead [data-cell="detection"] { width: 32%; }
-  .records-alerts thead [data-cell="severity"] { width: 13%; }
-  .records-alerts thead [data-cell="source"] { width: 21%; }
-  .records-alerts thead [data-cell="time"] { width: 20%; }
-  .records-alerts thead [data-cell="session"] { width: 14%; }
+  .records-alerts thead [data-cell="detection"] { width: 28%; }
+  .records-alerts thead [data-cell="severity"] { width: 12%; }
+  .records-alerts thead [data-cell="score"] { width: 10%; }
+  .records-alerts thead [data-cell="source"] { width: 19%; }
+  .records-alerts thead [data-cell="time"] { width: 18%; }
+  .records-alerts thead [data-cell="session"] { width: 13%; }
   .records-table thead th {
     position: sticky;
     inset-block-start: 0;
@@ -239,7 +240,7 @@ tbody tr:last-child td {
 .records-table tbody tr:hover, .records-table tbody tr:focus-within { background: var(--surface-2); }
 .records-table tbody tr:last-child > :first-child { border-end-start-radius: calc(var(--r-lg) - 1px); }
 .records-table tbody tr:last-child > :last-child { border-end-end-radius: calc(var(--r-lg) - 1px); }
-.records-table :is([data-cell="packets"], [data-cell="alerts"]) { font-variant-numeric: tabular-nums; }
+.records-table :is([data-cell="packets"], [data-cell="alerts"], [data-cell="score"]) { font-variant-numeric: tabular-nums; }
 .records-table [data-cell="report"] { text-align: right; }
 .record-primary {
   display: inline-flex;
@@ -287,7 +288,7 @@ tbody tr:last-child td {
   .records-table tbody tr:only-child { border-radius: var(--r-lg); }
   .records-alerts tbody tr {
     grid-template-columns: minmax(0, 1fr) minmax(6.75rem, 0.7fr);
-    grid-template-areas: "detection severity" "source time" "session session";
+    grid-template-areas: "detection severity" "source time" "session score";
   }
   .records-history tbody tr {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -296,6 +297,7 @@ tbody tr:last-child td {
   .records-history tbody [data-cell="report"] { align-self: end; }
   .records-table [data-cell="detection"] { grid-area: detection; }
   .records-table [data-cell="severity"] { grid-area: severity; justify-self: end; }
+  .records-table [data-cell="score"] { grid-area: score; }
   .records-table [data-cell="source"] { grid-area: source; }
   .records-table [data-cell="time"] { grid-area: time; }
   .records-table [data-cell="session"] { grid-area: session; }

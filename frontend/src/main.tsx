@@ -30,7 +30,7 @@ type Status = {
 };
 type Session = { id: number; mode: Mode; started: number; ended: number | null };
 type Saved = Session & { packets: number; bytes: number; alerts: number };
-type Alert = { id: number; session_id: number; ts: number; title: string; rule: Rule | "echo" | "ssh"; source: string; severity: AlertSeverity; observed: number; threshold: number; metric: string; window: number; mode: Mode };
+type Alert = { id: number; session_id: number; ts: number; title: string; rule: Rule | "echo" | "ssh"; source: string; severity: AlertSeverity; observed: number; threshold: number; metric: string; window: number; mode: Mode; score?: number };
 type Packet = { ts: number; source: string; destination: string; protocol: string; port: number | null; bytes: number };
 type Summary = {
   session: Session; packets: number; bytes: number; alert_count: number; elapsed: number;
@@ -243,7 +243,7 @@ function RecordsTable({ label, variant, columns, children }: {
 
 function AlertTable({ alerts, open, filtered = false }: { alerts: Alert[]; open: (a: Alert) => void; filtered?: boolean }) {
   return alerts.length ? <RecordsTable label="Security alerts" variant="alerts"
-    columns={[["detection", "Detection"], ["severity", "Severity"], ["source", "Source IP"], ["time", "Detected at"], ["session", "Session"]]}>
+    columns={[["detection", "Detection"], ["severity", "Severity"], ["score", "Risk score"], ["source", "Source IP"], ["time", "Detected at"], ["session", "Session"]]}>
     {alerts.map(alert => <tr key={alert.id} role="row">
       <th scope="row" role="rowheader" data-cell="detection">
         <button type="button" className="record-primary" onClick={event => {
@@ -255,6 +255,10 @@ function AlertTable({ alerts, open, filtered = false }: { alerts: Alert[]; open:
       </th>
       <td role="cell" data-cell="severity">
         <SeverityBadge severity={alert.severity} />
+      </td>
+      <td role="cell" data-cell="score">
+        <span className="record-mobile-label" aria-hidden="true">Risk score</span>
+        {alert.score == null ? "—" : <strong aria-label={`${alert.score} out of 100`}>{num(alert.score)}</strong>}
       </td>
       <td role="cell" data-cell="source">
         <span className="record-mobile-label" aria-hidden="true">Source IP</span>
@@ -342,6 +346,7 @@ function AlertDetail({ alert, close }: { alert: Alert; close: () => void }) {
           <span className="drawer-window">{num(alert.window)} s window</span>
         </div>
         <dl className="drawer-counts">
+          <div><dt>Risk score</dt><dd>{alert.score == null ? "—" : `${num(alert.score)} / 100`}</dd></div>
           <div><dt>Observed</dt><dd>{num(alert.observed)}</dd></div>
           <div><dt>Threshold</dt><dd>{num(alert.threshold)}</dd></div>
         </dl>

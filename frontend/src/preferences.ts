@@ -17,7 +17,12 @@ export const ruleUnits: Record<Rule, string> = { ports: "ports", syn: "SYNs", sp
 export type Mode = "live" | "demo";
 export type Span = "minute" | "all";
 export type DemoPace = "presentation" | "observational" | "fast";
-export type EngineSettings = Record<Rule, number> & { retention: number; demoPace: DemoPace };
+export const scoringRules = [
+  ["scorePorts", rules[0][1]], ["scoreSyn", rules[1][1]], ["scoreSpike", rules[2][1]],
+  ["scoreEcho", echoRule[1]], ["scoreSsh", sshRule[1]],
+] as const;
+export type ScoreSetting = typeof scoringRules[number][0];
+export type EngineSettings = Record<Rule | ScoreSetting, number> & { retention: number; demoPace: DemoPace };
 export type Config = EngineSettings & { sound: boolean };
 
 export type Preferences = {

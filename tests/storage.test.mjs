@@ -6,6 +6,25 @@ import test from "node:test";
 import { DatabaseSync } from "node:sqlite";
 import { migrateLegacyDatabase, Storage } from "../backend/storage.mjs";
 
+test("risk scores use the configured baseline, distinct recent rules, and a 100-point cap", t => {
+  const storage = new Storage(":memory:");
+  t.after(() => storage.db.close());
+  const id = storage.start("demo", 30);
+  const source = "192.0.2.42";
+  storage.saveSettings({ ...storage.settings(), scoreEcho: 0 });
+  storage.writeBatch(id, [], [
+    [102, "ports", source, 24, 12],
+    [100, "echo", source, 12, 12],
+    [101, "echo", source, 12, 12],
+    [103, "ssh", source, 5, 5],
+    [104, "ports", "192.0.2.43", 12, 12],
+    [164, "ports", source, 12, 12],
+  ]);
+  storage.saveSettings({ ...storage.settings(), scoreEcho: 50, scorePorts: 1 });
+  const scores = storage.alerts(null).reverse().map(alert => alert.score);
+  assert.deepEqual(scores, [0, 0, 90, 100, 65, 65]);
+});
+
 function temporaryDirectory(t) {
   const directory = mkdtempSync(join(tmpdir(), "wire-storage-test-"));
   t.after(() => rmSync(directory, { recursive: true, force: true }));

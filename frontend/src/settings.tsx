@@ -1,12 +1,13 @@
 import { useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Check, SunMoon, Trash2, TriangleAlert } from "lucide-react";
-import { ruleUnits, rules, type Config, type DemoPace, type EngineSettings, type Preferences, type Rule } from "./preferences";
+import { ruleUnits, rules, scoringRules, type Config, type DemoPace, type EngineSettings, type Preferences, type Rule, type ScoreSetting } from "./preferences";
 import "./styles/settings.css";
 
 const sections = {
   appearance: "Appearance",
   monitoring: "Monitoring",
   detection: "Detection",
+  scoring: "Risk scoring",
   storage: "Storage",
 };
 
@@ -22,7 +23,12 @@ const presets = [
   ["Conservative", { ports: 24, syn: 60, spike: 200 }],
 ] as const;
 
-const max: Record<Rule | "retention", number> = { ports: 50, syn: 100, spike: 250, retention: 365 };
+type NumericSetting = Rule | ScoreSetting | "retention";
+const max: Record<NumericSetting, number> = {
+  ports: 50, syn: 100, spike: 250, retention: 365,
+  scorePorts: 100, scoreSyn: 100, scoreSpike: 100, scoreEcho: 100, scoreSsh: 100,
+};
+const minimum = (key: NumericSetting) => key.startsWith("score") ? 0 : key === "retention" ? 1 : 2;
 
 function Choices<T extends string>({ label, value, items, onChange }: {
   label: string; value: T; items: readonly (readonly [T, string])[]; onChange: (value: T) => void;
@@ -92,8 +98,8 @@ export function SettingsPage({ config, preferences, online, monitoring, save, cl
   }, [dirty]);
   const shorten = Boolean(config && engine && engine.retention < config.retention);
   const preset = engine ? presets.find(([, values]) => rules.every(([key]) => values[key] === engine[key]))?.[0] : undefined;
-  const invalid = (key: Rule | "retention") => !engine || !Number.isInteger(engine[key]) || engine[key] < (key === "retention" ? 1 : 2) || engine[key] > max[key];
-  const invalidCount = engineDirty && (["ports", "syn", "spike", "retention"] as const).some(invalid);
+  const invalid = (key: NumericSetting) => !engine || !Number.isInteger(engine[key]) || engine[key] < minimum(key) || engine[key] > max[key];
+  const invalidCount = engineDirty && (Object.keys(max) as NumericSetting[]).some(invalid);
 
   function changeBrowser<T extends keyof Preferences>(key: T, value: Preferences[T]) {
     setFeedback("");
@@ -151,10 +157,10 @@ export function SettingsPage({ config, preferences, online, monitoring, save, cl
     }
   }
 
-  function numeric(key: Rule | "retention", name: string, unit: string) {
+  function numeric(key: NumericSetting, name: string, unit: string) {
     if (!engine) return null;
     const bad = Object.hasOwn(engineEdits, key) && invalid(key);
-    const min = key === "retention" ? 1 : 2;
+    const min = minimum(key);
     return <div className="settings-numeric">
       <div className="settings-number-wrap" data-invalid={bad}>
         <input type="number" inputMode="numeric" step={1} min={min} max={max[key]}
@@ -213,6 +219,12 @@ export function SettingsPage({ config, preferences, online, monitoring, save, cl
             </Row>
             {rules.map(([key, name, description]) => <Row key={key} label={name} description={description}>{numeric(key, name, ruleUnits[key])}</Row>)}
           </> : <p className="settings-offline">{online === null ? "Loading settings…" : "Connect to the local backend to edit detection rules."}</p>}
+        </Section>
+
+        <Section name="scoring" description="Set a baseline from 0 to 100 for each rule. Changes apply to new alerts.">
+          {engine ? scoringRules.map(([key, name]) =>
+            <Row key={key} label={name} description="Base risk score">{numeric(key, name + " base risk score", "points")}</Row>
+          ) : <p className="settings-offline">{online === null ? "Loading settings…" : "Connect to the local backend to edit risk scores."}</p>}
         </Section>
 
         <Section name="storage" description="Manage recorded data on this Mac.">

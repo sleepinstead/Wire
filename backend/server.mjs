@@ -6,7 +6,7 @@ import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import { Monitor } from "./monitor.mjs";
 import { prepareFrontend, serveFrontend } from "./frontend.mjs";
-import { ApiError, demoPaceIntervals, limits, migrateLegacyDatabase, Storage } from "./storage.mjs";
+import { ApiError, demoPaceIntervals, limits, migrateLegacyDatabase, settingMinimum, Storage } from "./storage.mjs";
 
 // Accept the old variable names so existing installations keep their port and database.
 const configuredDataDir = process.env.WIRE_DATA_DIR || process.env.ITDS_DATA_DIR;
@@ -69,7 +69,7 @@ function parseSettings(data, current) {
   for (const [key, max] of Object.entries(limits)) {
     if (!Object.hasOwn(data, key)) continue;
     const value = data[key];
-    const min = key === "retention" ? 1 : 2;
+    const min = settingMinimum(key);
     if (!Number.isInteger(value) || value < min || value > max) {
       throw new ApiError(422, `${key} must be an integer from ${min} to ${max}.`);
     }

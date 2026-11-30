@@ -282,7 +282,7 @@
   font-size: var(--t-xs);
   white-space: nowrap;
 }
-.drawer-counts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: var(--space-3) 0 0; border-top: 1px solid var(--line); }
+.drawer-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: var(--space-3) 0 0; border-top: 1px solid var(--line); }
 .drawer-counts > div { padding-block-start: var(--space-2); }
 .drawer-counts > div + div { padding-inline-start: var(--space-3); border-inline-start: 1px solid var(--line); }
 .drawer-counts dt, .drawer-properties dt { color: var(--text-2); font-size: var(--t-xs); }

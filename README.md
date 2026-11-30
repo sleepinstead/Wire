@@ -37,3 +37,5 @@ During a live session, Wire also watches the local SSH server’s authentication
 ## Review what happened
 
 Use **Alerts** to review detections and filter by severity. In **History**, open a finished session to see its report, download a CSV, or save a PDF. **Settings** lets you adjust the demo pace, alert preferences, and how long recordings are kept.
+
+Each alert has a risk score from 0 to 100. It starts at the rule’s baseline, adds up to 10 points when the observed count exceeds the threshold, and adds 15 points for each of up to two other rules that fired for the same source in the same session over the previous 60 seconds. Change the baselines for new alerts under **Settings → Risk scoring**. Older alerts without a saved score use the default baseline and threshold adjustment.

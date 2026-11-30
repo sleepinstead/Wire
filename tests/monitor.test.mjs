@@ -132,7 +132,7 @@ test("Demo records and exports the SSH alert without adding packet traffic for t
   assert.equal(finding.window, 60);
   assert.equal(finding.observed, 5);
   assert.ok(report.packets < 5);
-  assert.match([...storage.export(session.id, report.session)].join(""), /,ssh,192\.0\.2\.35,5,5\r\n/);
+  assert.match([...storage.export(session.id, report.session)].join(""), /,ssh,192\.0\.2\.35,5,5,85\r\n/);
 });
 
 test("ping alerts count only echo requests for each source in the rolling window", () => {
