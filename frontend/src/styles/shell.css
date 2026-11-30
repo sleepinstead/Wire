@@ -225,7 +225,8 @@
   --tip-gap: var(--space-2);
   position: absolute;
   z-index: 1;
-  inset-inline-end: calc(-1 * var(--space-1));
+  inset-inline-start: 50%;
+  inset-inline-end: auto;
   inset-block-start: calc(100% + var(--tip-gap));
   inline-size: max-content;
   max-inline-size: min(10rem, calc(100vw - 2 * var(--space-4)));
@@ -240,7 +241,8 @@
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transform-origin: calc(100% - var(--touch-target) / 2 - var(--space-1)) top;
+  translate: -50% 0;
+  transform-origin: center top;
 }
 .header-audio-tip::before {
   content: "";
@@ -249,15 +251,6 @@
   inset-block-end: 100%;
   block-size: var(--tip-gap);
 }
-.header-audio-tip::after {
-  content: "";
-  position: absolute;
-  inset-inline-end: calc(var(--touch-target) / 2 + var(--space-1) - 3px);
-  inset-block-end: calc(100% - 1px);
-  border-inline: 3px solid transparent;
-  border-block-end: 4px solid var(--text);
-  pointer-events: none;
-}
 .header-audio[data-tip-dismissed="false"]:has(.header-sound:focus-visible) .header-audio-tip {
   opacity: 1;
   visibility: visible;
@@ -265,7 +258,7 @@
 }
 @media (hover: hover) {
   .header-audio[data-tip-dismissed="false"]:has(.header-sound:is(:enabled, [aria-busy="true"])):hover .header-audio-tip {
-    --tip-show-delay: 160ms;
+    --tip-show-delay: 450ms;
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
