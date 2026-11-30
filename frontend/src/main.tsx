@@ -834,6 +834,7 @@ function App() {
           const visible = latest.filter(alert => showAlertPopup(filter, alert.severity));
           notify(visible.map(alert => ({
             type: alert.severity,
+            score: alert.score,
             title: alert.title,
             description: `${alert.source} · ${label(alert.mode)}`,
             action: { label: "View alert", run: () => setDetail(alert) },

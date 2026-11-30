@@ -6,9 +6,9 @@ import "./styles/toasts.css";
 
 const toastTypes = {
   error: { icon: CircleAlert, label: "Error", timeout: 8000 },
-  high: { icon: ShieldAlert, label: "High severity", timeout: 10000 },
-  medium: { icon: TriangleAlert, label: "Medium severity", timeout: 8000 },
-  low: { icon: Info, label: "Low severity", timeout: 6000 },
+  high: { icon: ShieldAlert, label: "High severity", timeout: 12000 },
+  medium: { icon: TriangleAlert, label: "Medium severity", timeout: 10000 },
+  low: { icon: Info, label: "Low severity", timeout: 8000 },
   success: { icon: Check, label: "", timeout: 4000 },
 };
 const queueSize = 5;
@@ -22,6 +22,7 @@ type NoticeDraft = {
   type: keyof typeof toastTypes;
   title: string;
   description?: string;
+  score?: number;
   action?: { label: string; run: () => void };
 };
 type Notice = NoticeDraft & { id: number };
@@ -56,6 +57,9 @@ function ToastCard({ notice, expanded, interactive, pending, stackPaused, dismis
   const remaining = useRef(timeout);
   const paused = stackPaused || !present;
   const action = notice.action;
+  const score = notice.score == null ? null : `${notice.score}/100`;
+  const scoreLabel = score === null ? null : `Risk score ${notice.score} out of 100`;
+  const stackLabel = expanded ? "Collapse notifications" : `Expand notifications. ${pending} more.`;
 
   useLayoutEffect(() => {
     const node = card.current!;
@@ -98,11 +102,10 @@ function ToastCard({ notice, expanded, interactive, pending, stackPaused, dismis
       </button> : <strong className="toast-title">{notice.title}</strong>}
       {notice.type === "error" && notice.description && <p className="toast-description">{notice.description}</p>}
     </div>
-    {pending > 0 && <button type="button" className="toast-next" onClick={toggle} aria-expanded={expanded}
-      aria-label={expanded ? "Collapse notifications" : `Expand notifications. ${pending} more.`}
-      title={expanded ? "Collapse notifications" : "Expand notifications"}>
-      +{pending}<ChevronRight size={12} aria-hidden="true" />
-    </button>}
+    {pending > 0 ? <button type="button" className="toast-next" onClick={toggle} aria-expanded={expanded}
+      aria-label={scoreLabel === null ? stackLabel : `${scoreLabel}. ${stackLabel}`} title={stackLabel}>
+      {score ?? <>+{pending}<ChevronRight size={12} aria-hidden="true" /></>}
+    </button> : scoreLabel !== null && <span className="toast-score" aria-label={scoreLabel}>{score}</span>}
     <button type="button" className="icon-btn toast-close" aria-label={`Dismiss ${notice.title}`} title="Dismiss" onClick={close}>
       <X size={14} aria-hidden="true" />
     </button>
@@ -137,7 +140,8 @@ export function ToastViewport({ notices, dismiss }: { notices: Notice[]; dismiss
 
   useEffect(() => {
     if (!notice) return;
-    const text = [toastTypes[notice.type].label, notice.title, notice.description].filter(Boolean).join(". ");
+    const score = notice.score == null ? null : `Risk score ${notice.score} out of 100`;
+    const text = [toastTypes[notice.type].label, notice.title, score, notice.description].filter(Boolean).join(". ");
     setAnnouncement(current => current && notice.id <= current.id ? current : { id: notice.id, text });
   }, [notice]);
 

@@ -81,7 +81,7 @@
   font-size: var(--t-xs);
   line-height: 1.4;
 }
-.toast-next {
+.toast-next, .toast-score {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -95,8 +95,9 @@
   color: var(--text-2);
   font-size: var(--t-xs);
   font-variant-numeric: tabular-nums;
-  cursor: pointer;
 }
+.toast-next { cursor: pointer; }
+.toast-score { padding-inline: 6px; }
 .toast-next:hover { background: var(--mark); color: var(--text); }
 .toast-next svg { rotate: -90deg; transition: rotate 220ms var(--ease); }
 .toast-next[aria-expanded="true"] svg { rotate: 90deg; }
