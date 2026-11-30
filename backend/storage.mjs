@@ -17,7 +17,7 @@ export const rules = Object.freeze({
   syn: ["Repeated SYN activity", "TCP connection starts", "high"],
   spike: ["Traffic spike", "Packets from one source", "medium"],
   echo: ["Repeated ping requests", "ICMP echo requests from one source", "low"],
-  ssh: ["Possible SSH brute-force attempt", "Failed SSH logins from one source", "high", sshRule.window],
+  ssh: ["SSH brute force", "Failed SSH logins from one source", "high", sshRule.window],
 });
 
 export const now = () => Date.now() / 1000;

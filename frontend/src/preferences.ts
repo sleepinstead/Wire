@@ -7,7 +7,7 @@ export const rules = [
 export type Rule = typeof rules[number][0];
 export const echoRule = ["echo", "Repeated ping requests", "ICMP echo requests from the same source.", "low"] as const;
 export const echoThreshold = 12;
-export const sshRule = ["ssh", "Possible SSH brute-force attempt", "Five failed SSH logins from one source in 60 seconds.", "high"] as const;
+export const sshRule = ["ssh", "SSH brute force", "Five failed SSH logins from one source in 60 seconds.", "high"] as const;
 export const sshThreshold = 5;
 export type AlertSeverity = "high" | "medium" | "low";
 export function showAlertPopup(filter: Preferences["popups"], severity: AlertSeverity) {
