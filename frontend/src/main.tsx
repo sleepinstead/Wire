@@ -481,7 +481,7 @@ function MonitorPage({ status, act, busy, defaults }: {
       <div className="capture-toolbar">
         <div className="capture-copy">
           <h2 id="capture-title">{status.id ? (selection === "demo" ? "Demo session" : "Live session") : "New session"}</h2>
-          <p className="muted small">{selection === "demo" ? "Simulated traffic and alerts. Works offline." : "Real IP packets from this Mac’s network interface."}</p>
+          <p className="muted small">{selection === "demo" ? "Simulated traffic and alerts. Works offline." : "Real IP packets from this computer’s network interface."}</p>
         </div>
         <div className="capture-actions" data-idle={status.id === null}>
           {!status.id && <button type="button" className="btn btn-outline capture-mode-button" disabled={busy}

@@ -1,20 +1,20 @@
 # Wire
 
-Wire is a network monitor for macOS. It shows what’s moving across a network interface on your Mac and flags patterns worth a closer look. It was built for classroom demos, so you can explore the dashboard with simulated traffic or switch to live capture to see what your Mac is doing.
+Wire is a network monitor for macOS and Ubuntu. It shows what’s moving across a network interface and flags patterns worth a closer look. It was built for classroom demos, so you can explore the dashboard with simulated traffic or switch to live capture to see what your computer is doing.
 
 ## Get started
 
-You’ll need a Mac with Node.js 22.13 or later. Open Terminal in the project folder and run:
+You’ll need Node.js 22.13 or later, npm, Bash, and awk. On Ubuntu, install the system tools with `sudo apt install bash mawk iproute2 tcpdump`. Demo mode needs Bash and awk. Live Capture also uses `tcpdump`.
+
+From the project folder, run:
 
 ```sh
-npm ci --prefix frontend
-npm run build
-npm start
+npm run dev
 ```
 
-Then open [Wire in your browser](http://127.0.0.1:4174/monitor). Leave Terminal running while you use the app. After the initial install and build, you can run the demo offline. The app runs locally on your Mac.
+Open the address the terminal prints, usually [http://127.0.0.1:4173/monitor](http://127.0.0.1:4173/monitor). The command installs frontend dependencies when needed, builds the app, and starts the local servers. Leave the terminal running while you use Wire.
 
-If port 4174 is already in use, start Wire on a free port with `WIRE_PORT=4180 npm start` and open the address it prints.
+If the backend port 4174 is already in use, run `WIRE_PORT=4180 npm run dev` to use a free backend port.
 
 ## Try the demo
 
@@ -32,7 +32,7 @@ On **Monitor**, choose **Live capture** and click **Start monitoring**. Open a s
 bash scripts/capture.sh
 ```
 
-Enter your macOS administrator password if prompted. The script uses your Mac’s default network interface and prints its name in Terminal. To pick another interface, add its name to the command, for example `bash scripts/capture.sh en0`. Use the network as you normally would and watch the packet list update. Click **Stop monitoring** when you’re done.
+Enter your password for `sudo` if prompted. The script uses your computer’s default network interface and prints its name in the terminal. To choose one yourself, run `tcpdump -D` to list interfaces, then pass its name to the script, for example `bash scripts/capture.sh en0`. Use the network as you normally would and watch the packet list update. Click **Stop monitoring** when you’re done.
 
 Wire shows details such as IP addresses, protocols, destination ports, and packet sizes. It doesn’t save packet contents.
 

@@ -12,9 +12,26 @@ if ! command -v node >/dev/null; then
   exit 1
 fi
 
+if ! tcpdump_bin="$(type -P tcpdump)"; then
+  printf '%s\n' 'tcpdump is required for Live Capture. On Ubuntu, run sudo apt install tcpdump.' >&2
+  exit 1
+fi
+if ! sudo_bin="$(type -P sudo)"; then
+  printf '%s\n' 'sudo is required to start tcpdump.' >&2
+  exit 1
+fi
+
 default_interface() {
-  (/sbin/route -n get "$@" default 2>/dev/null || true) |
-    /usr/bin/awk '$1 == "interface:" { print $2; exit }'
+  case "$OSTYPE" in
+    darwin*)
+      (/sbin/route -n get "$@" default 2>/dev/null || true) |
+        awk '$1 == "interface:" && !found { print $2; found = 1 }'
+      ;;
+    linux*)
+      (ip "$@" route show default 2>/dev/null || true) |
+        awk '!found { for (i = 1; i < NF; i++) if ($i == "dev") { print $(i + 1); found = 1; break } }'
+      ;;
+  esac
 }
 
 if [[ $# -gt 1 ]]; then
@@ -23,20 +40,25 @@ if [[ $# -gt 1 ]]; then
 fi
 interface="${1:-}"
 if [[ -z "$interface" ]]; then
-  interface="$(default_interface)"
-  [[ -n "$interface" ]] || interface="$(default_interface -inet6)"
+  if [[ "$OSTYPE" == linux* ]]; then
+    interface="$(default_interface -4)"
+    [[ -n "$interface" ]] || interface="$(default_interface -6)"
+  else
+    interface="$(default_interface)"
+    [[ -n "$interface" ]] || interface="$(default_interface -inet6)"
+  fi
 fi
 if [[ ! "$interface" =~ ^[a-zA-Z][a-zA-Z0-9._-]{0,31}$ ]]; then
-  printf '%s\n' 'No valid network interface selected. Run ifconfig -l and pass an interface name to scripts/capture.sh.' >&2
+  printf '%s\n' 'No valid network interface selected. Run tcpdump -D and pass an interface name to scripts/capture.sh.' >&2
   exit 1
 fi
 
 # Prompt before opening the pipe. Only tcpdump runs with elevated privileges.
 # The unprivileged relay opens the existing FIFO without creating or following a path.
-/usr/bin/sudo -v
+"$sudo_bin" -v
 export LC_ALL=C
-exec node --input-type=module - "$pipe" \
-  /usr/sbin/tcpdump --immediate-mode -p -nn -K -v -l -tt -s 128 -i "$interface" 'ip or ip6' <<'NODE'
+exec node --input-type=module - "$pipe" "$sudo_bin" \
+  "$tcpdump_bin" --immediate-mode -p -nn -K -v -l -tt -s 128 -i "$interface" 'ip or ip6' <<'NODE'
 import { spawn } from "node:child_process";
 import { constants } from "node:fs";
 import { lstat, open } from "node:fs/promises";
@@ -46,7 +68,7 @@ let output;
 let capture;
 let exited;
 let watch;
-const [, , pipe, ...command] = process.argv;
+const [, , pipe, sudo, ...command] = process.argv;
 const stop = () => capture?.kill();
 try {
   try {
@@ -62,7 +84,7 @@ try {
     throw new Error("Wire’s capture path isn’t a private named pipe.");
   }
 
-  capture = spawn("/usr/bin/sudo", ["-n", ...command],
+  capture = spawn(sudo, ["-n", ...command],
     { stdio: ["ignore", "pipe", "inherit"] });
   exited = new Promise(resolve => capture.once("close", resolve));
   capture.once("error", error => capture.stdout.destroy(error));
