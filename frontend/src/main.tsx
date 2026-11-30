@@ -339,7 +339,12 @@ function AlertDetail({ alert, close }: { alert: Alert; close: () => void }) {
     }
   }
 
-  return <dialog className="detail-drawer" ref={dialog} aria-labelledby="alert-detail-title" onClose={close}>
+  return <dialog className="detail-drawer" ref={dialog} aria-labelledby="alert-detail-title" onClose={close}
+    onClick={event => {
+      if (event.target !== event.currentTarget) return;
+      const bounds = event.currentTarget.getBoundingClientRect();
+      if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) dismiss();
+    }}>
     <header className="drawer-head">
       <span className="drawer-rule-icon" data-severity={alert.severity}><Icon size={20} aria-hidden="true" /></span>
       <div className="drawer-title">
