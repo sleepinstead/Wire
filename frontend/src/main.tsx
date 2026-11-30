@@ -809,17 +809,24 @@ function App() {
     const context = audio.current;
     if (!context || context.state !== "running") return;
     const start = context.currentTime;
-    const gain = context.createGain();
-    const tone = context.createOscillator();
-    tone.frequency.value = 880;
-    gain.gain.setValueAtTime(0.001, start);
-    gain.gain.exponentialRampToValueAtTime(0.07, start + 0.01);
-    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.19);
-    tone.connect(gain);
-    gain.connect(context.destination);
-    tone.onended = () => { tone.disconnect(); gain.disconnect(); };
-    tone.start(start);
-    tone.stop(start + 0.2);
+    const playNote = (frequency: number, offset: number) => {
+      const tone = context.createOscillator();
+      const gain = context.createGain();
+      const noteStart = start + offset;
+      const duration = 0.24;
+      tone.type = "sine";
+      tone.frequency.value = frequency;
+      gain.gain.setValueAtTime(0.001, noteStart);
+      gain.gain.exponentialRampToValueAtTime(0.035, noteStart + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, noteStart + duration);
+      tone.connect(gain);
+      gain.connect(context.destination);
+      tone.onended = () => { tone.disconnect(); gain.disconnect(); };
+      tone.start(noteStart);
+      tone.stop(noteStart + duration + 0.01);
+    };
+    playNote(659.25, 0);
+    playNote(880, 0.11);
   }
 
   useEffect(() => {
